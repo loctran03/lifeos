@@ -1,0 +1,2638 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeOS v2 - Quản Lý Cuộc Sống Cá Nhân</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-view { animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-item { animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .drag-over {
+            border: 2px dashed #4F46E5 !important;
+            background-color: rgba(79, 70, 229, 0.06) !important;
+        }
+        .pomo-ring {
+            transition: stroke-dashoffset 0.35s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] dark:bg-[#0B1120] text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+<div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- ================= MOBILE HEADER ================= -->
+    <header class="lg:hidden sticky top-0 z-30 bg-white/85 dark:bg-[#111827]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <button onclick="toggleMobileDrawer(true)" class="p-1.5 -ml-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Mở menu">
+                <span id="mobile-menu-icon"></span>
+            </button>
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-sm" id="mobile-logo-icon"></div>
+            <div>
+                <span class="font-bold text-base tracking-tight text-slate-900 dark:text-white">LifeOS</span>
+                <span class="ml-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300">v2</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button onclick="toggleTheme()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Sáng / Tối">
+                <span class="theme-icon-slot"></span>
+            </button>
+            <button onclick="openSettingsModal()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" title="Cài đặt">
+                <span class="settings-icon-slot"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ================= MOBILE DRAWER OVERLAY ================= -->
+    <div id="mobile-drawer-overlay" class="lg:hidden fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm" onclick="toggleMobileDrawer(false)">
+        <aside class="w-72 max-w-[85vw] h-full bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-slate-800 flex flex-col p-4 shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between pb-4 mb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white" id="drawer-logo-icon"></div>
+                    <div>
+                        <p class="font-bold text-base leading-tight">LifeOS v2</p>
+                        <p class="text-[11px] text-slate-400">Liên kết cuộc sống</p>
+                    </div>
+                </div>
+                <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" id="drawer-close-icon"></button>
+            </div>
+            <nav id="mobile-drawer-nav" class="flex-1 space-y-1 overflow-y-auto"></nav>
+            <div class="pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 space-y-1">
+                <button onclick="toggleMobileDrawer(false); openSettingsModal();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <span class="settings-icon-slot"></span><span>Cài đặt & Sao lưu</span>
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ================= DESKTOP SIDEBAR ================= -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#111827] border-r border-slate-200/80 dark:border-slate-800 z-30">
+        <div class="px-5 py-5 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-indigo-500/20" id="sidebar-logo-icon"></div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <h1 class="font-bold text-lg leading-tight tracking-tight text-slate-900 dark:text-white">LifeOS</h1>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300">v2</span>
+                </div>
+                <p class="text-[11px] text-slate-400">Hệ điều hành cá nhân</p>
+            </div>
+        </div>
+
+        <nav id="desktop-nav" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto"></nav>
+
+        <div class="p-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+            <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors">
+                <span class="flex items-center gap-2.5">
+                    <span class="theme-icon-slot"></span>
+                    <span id="theme-label-text">Chế độ tối</span>
+                </span>
+                <span class="w-8 h-4.5 p-0.5 rounded-full bg-slate-200 dark:bg-indigo-600 flex items-center transition-colors">
+                    <span id="theme-knob" class="w-3.5 h-3.5 rounded-full bg-white shadow transition-transform"></span>
+                </span>
+            </button>
+            <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors">
+                <span class="settings-icon-slot"></span>
+                <span>Cài đặt & Dữ liệu</span>
+            </button>
+            <div class="mt-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shrink-0" id="sidebar-avatar">M</div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" id="sidebar-username">Minh Anh</p>
+                    <p class="text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Tự động lưu
+                    </p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <main class="flex-1 lg:pl-64 min-w-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-20 lg:pb-12">
+            <div id="app-view" class="animate-view"></div>
+        </div>
+    </main>
+
+</div>
+
+<!-- ================= MODAL OVERLAY ================= -->
+<div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4 overflow-y-auto">
+    <div id="modal-box" class="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto animate-view"></div>
+</div>
+
+<!-- ================= CONFIRM MODAL OVERLAY ================= -->
+<div id="confirm-overlay" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div id="confirm-box" class="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-6 animate-view"></div>
+</div>
+
+<!-- ================= TOAST CONTAINER (BOTTOM RIGHT) ================= -->
+<div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+<!-- Hidden File Input for JSON Import -->
+<input type="file" id="import-json-input" accept=".json" class="hidden" onchange="handleImportJSON(event)">
+
+<script>
+// =============================================================================
+// 1. PURE SVG ICONS (Không phụ thuộc CDN ngoài)
+// =============================================================================
+const ICONS = {
+    sparkles: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
+    dashboard: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>`,
+    tasks: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>`,
+    goals: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
+    habits: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+    finance: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
+    notes: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+    focus: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/></svg>`,
+    plus: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`,
+    check: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+    x: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+    edit: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+    trash: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+    unlink: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" y1="2" x2="8" y2="5"/><line x1="2" y1="8" x2="5" y2="8"/><line x1="16" y1="19" x2="16" y2="22"/><line x1="19" y1="16" x2="22" y2="16"/></svg>`,
+    link: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+    search: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+    calendar: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>`,
+    moon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+    sun: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+    settings: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
+    menu: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
+    pin: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`,
+    chevLeft: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`,
+    chevRight: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`,
+    list: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>`,
+    columns: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>`,
+    play: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
+    pause: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+    download: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>`,
+    upload: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>`,
+    flag: `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>`
+};
+
+// =============================================================================
+// 2. CONSTANTS & HELPERS
+// =============================================================================
+const STORAGE_KEY = 'lifeos_v2_data';
+const THEME_KEY = 'lifeos_v2_theme';
+
+const NAV_ITEMS = [
+    { id: 'dashboard', label: 'Tổng quan', icon: 'dashboard' },
+    { id: 'tasks', label: 'Công việc', icon: 'tasks' },
+    { id: 'goals', label: 'Mục tiêu', icon: 'goals' },
+    { id: 'habits', label: 'Thói quen', icon: 'habits' },
+    { id: 'finance', label: 'Tài chính', icon: 'finance' },
+    { id: 'notes', label: 'Nhật ký & Ghi chú', icon: 'notes' },
+    { id: 'focus', label: 'Tập trung & Lịch', icon: 'focus' }
+];
+
+const GOAL_CATEGORIES = ['Tài chính', 'Sức khỏe', 'Học tập', 'Công việc', 'Cá nhân'];
+const GOAL_COLORS = ['#4F46E5', '#10B981', '#0EA5E9', '#F59E0B', '#F43F5E', '#8B5CF6'];
+const EXPENSE_CATEGORIES = ['Ăn uống', 'Di chuyển', 'Nhà cửa', 'Giải trí', 'Mua sắm', 'Sức khỏe', 'Khác'];
+const INCOME_CATEGORIES = ['Lương', 'Thưởng', 'Đầu tư', 'Thu nhập phụ', 'Khác'];
+const SAVING_CATEGORIES = ['Tiết kiệm mục tiêu', 'Đầu tư dài hạn', 'Quỹ dự phòng'];
+const MOODS = [
+    { val: 'great', emoji: '🤩', label: 'Tuyệt vời' },
+    { val: 'happy', emoji: '🙂', label: 'Vui vẻ' },
+    { val: 'neutral', emoji: '😐', label: 'Bình thường' },
+    { val: 'tired', emoji: '😮‍💨', label: 'Hơi mệt' },
+    { val: 'sad', emoji: '😔', label: 'Chưa tốt' }
+];
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+}
+
+function toDateStr(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function addDays(dateStr, days) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + days);
+    return toDateStr(dt);
+}
+
+function daysRemaining(dateStr) {
+    if (!dateStr) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const target = new Date(y, m - 1, d);
+    return Math.round((target - today) / (1000 * 60 * 60 * 24));
+}
+
+function formatDateVN(dateStr) {
+    if (!dateStr) return '';
+    const p = dateStr.split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dateStr;
+}
+
+function formatVND(amount) {
+    const n = Number(amount) || 0;
+    return n.toLocaleString('vi-VN') + ' ₫';
+}
+
+function getLast7Days() {
+    const today = toDateStr();
+    const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    const arr = [];
+    for (let i = -6; i <= 0; i++) {
+        const ds = addDays(today, i);
+        const [y, m, d] = ds.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        arr.push({ dateStr: ds, label: i === 0 ? 'Nay' : dayNames[dt.getDay()], dayNum: d });
+    }
+    return arr;
+}
+
+function uid(prefix = 'id') {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+// =============================================================================
+// 3. SAMPLE DATA (TÍNH ĐỘNG QUANH NGÀY HIỆN TẠI)
+// =============================================================================
+function getSampleData() {
+    const today = toDateStr();
+    const thisMonth = today.slice(0, 7);
+    const d = (offset) => addDays(today, offset);
+
+    return {
+        user: { name: 'Minh Anh' },
+        goals: [
+            {
+                id: 'g_finance',
+                title: 'Xây dựng quỹ dự phòng 6 tháng',
+                category: 'Tài chính',
+                color: '#10B981',
+                deadline: d(120),
+                description: 'Đảm bảo an toàn tài chính với quỹ dự phòng tương đương 6 tháng chi phí sinh hoạt thiết yếu.',
+                progressMode: 'combined',
+                targetAmount: 60000000,
+                milestones: [
+                    { id: 'm_f1', title: 'Đạt mốc 15.000.000 ₫ đầu tiên', done: true },
+                    { id: 'm_f2', title: 'Đạt mốc 30.000.000 ₫', done: true },
+                    { id: 'm_f3', title: 'Đạt mốc 60.000.000 ₫', done: false }
+                ]
+            },
+            {
+                id: 'g_run',
+                title: 'Chạy bền 5km liên tục',
+                category: 'Sức khỏe',
+                color: '#0EA5E9',
+                deadline: d(45),
+                description: 'Rèn luyện sức bền tim mạch, chạy liên tục không nghỉ ở pace 6:30/km.',
+                progressMode: 'combined',
+                targetAmount: 0,
+                milestones: [
+                    { id: 'm_r1', title: 'Chạy liên tục 2km', done: true },
+                    { id: 'm_r2', title: 'Chạy liên tục 3.5km', done: false },
+                    { id: 'm_r3', title: 'Hoàn thành 5km liên tục', done: false }
+                ]
+            },
+            {
+                id: 'g_read',
+                title: 'Đọc 12 cuốn sách trong năm mới',
+                category: 'Học tập',
+                color: '#8B5CF6',
+                deadline: d(180),
+                description: 'Duy trì thói quen đọc 1 cuốn sách mỗi tháng về tư duy, tài chính và kỹ năng sống.',
+                progressMode: 'combined',
+                targetAmount: 0,
+                milestones: [
+                    { id: 'm_b1', title: 'Hoàn thành 6 cuốn đầu tiên', done: true },
+                    { id: 'm_b2', title: 'Hoàn thành 12 cuốn cả năm', done: false }
+                ]
+            },
+            {
+                id: 'g_work',
+                title: 'Sắp xếp & tối ưu quy trình làm việc',
+                category: 'Cá nhân',
+                color: '#4F46E5',
+                deadline: d(20),
+                description: 'Chế độ tiến độ chỉ tính theo Công việc để theo sát các tác vụ thực thi.',
+                progressMode: 'tasks',
+                targetAmount: 0,
+                milestones: [
+                    { id: 'm_w1', title: 'Chuẩn hóa cấu trúc thư mục', done: true },
+                    { id: 'm_w2', title: 'Thiết lập lịch làm việc sâu', done: false }
+                ]
+            }
+        ],
+        tasks: [
+            // Tài chính (g_finance)
+            { id: 't1', title: 'Chuyển khoản tiết kiệm định kỳ tháng này', note: 'Trích 20% thu nhập ngay khi nhận lương.', status: 'done', priority: 'high', dueDate: d(-2), goalId: 'g_finance', milestoneId: 'm_f2', tag: 'Ngân hàng', createdAt: d(-5) },
+            { id: 't2', title: 'Rà soát & huỷ các gói đăng ký không dùng', note: 'Kiểm tra thẻ tín dụng và ví điện tử.', status: 'todo', priority: 'medium', dueDate: today, goalId: 'g_finance', milestoneId: 'm_f3', tag: 'Tiết kiệm', createdAt: d(-3) },
+            { id: 't3', title: 'Lập bảng theo dõi chi tiêu cố định quý tới', note: 'Gồm tiền nhà, điện nước, internet và bảo hiểm.', status: 'in_progress', priority: 'medium', dueDate: d(2), goalId: 'g_finance', milestoneId: 'm_f3', tag: 'Kế hoạch', createdAt: d(-2) },
+            // Chạy bộ (g_run)
+            { id: 't4', title: 'Chạy nhẹ 2km khởi động công viên', note: 'Giãn cơ kỹ trước và sau buổi chạy.', status: 'done', priority: 'medium', dueDate: d(-1), goalId: 'g_run', milestoneId: 'm_r1', tag: 'Tập luyện', createdAt: d(-4) },
+            { id: 't5', title: 'Chạy thử cự ly 3.5km không nghỉ', note: 'Giữ nhịp thở đều 3-3.', status: 'todo', priority: 'high', dueDate: today, goalId: 'g_run', milestoneId: 'm_r2', tag: 'Thử thách', createdAt: d(-2) },
+            { id: 't6', title: 'Mua vớ chạy bộ chuyên dụng chống phồng', note: 'Ưu tiên chất liệu thoáng khí.', status: 'todo', priority: 'low', dueDate: d(4), goalId: 'g_run', milestoneId: null, tag: 'Trang bị', createdAt: d(-1) },
+            // Đọc sách (g_read)
+            { id: 't7', title: 'Đọc xong cuốn "Tâm lý học về tiền"', note: 'Tóm tắt 3 bài học lớn nhất vào mục Ghi chú.', status: 'done', priority: 'medium', dueDate: d(-3), goalId: 'g_read', milestoneId: 'm_b1', tag: 'Sách', createdAt: d(-10) },
+            { id: 't8', title: 'Chọn 3 cuốn sách cho quý tiếp theo', note: 'Tham khảo danh sách sách kinh điển.', status: 'in_progress', priority: 'low', dueDate: d(1), goalId: 'g_read', milestoneId: 'm_b2', tag: 'Sách', createdAt: d(-1) },
+            { id: 't9', title: 'Viết cảm nhận sách Atomic Habits', note: 'Áp dụng quy tắc 2 phút vào thói quen.', status: 'todo', priority: 'medium', dueDate: d(3), goalId: 'g_read', milestoneId: 'm_b2', tag: 'Ghi chép', createdAt: d(-1) },
+            // Tối ưu quy trình (g_work)
+            { id: 't10', title: 'Dọn dẹp hộp thư đến (Inbox Zero)', note: 'Lưu trữ thư cũ và huỷ đăng ký bản tin rác.', status: 'done', priority: 'medium', dueDate: d(-1), goalId: 'g_work', milestoneId: 'm_w1', tag: 'Hệ thống', createdAt: d(-3) },
+            { id: 't11', title: 'Phân loại lại thư mục Google Drive', note: 'Tạo cấu trúc theo năm và dự án.', status: 'in_progress', priority: 'high', dueDate: today, goalId: 'g_work', milestoneId: 'm_w1', tag: 'Hệ thống', createdAt: d(-2) },
+            { id: 't12', title: 'Thiết lập 2 khung giờ Deep Work mỗi sáng', note: 'Tắt thông báo từ 8:30 đến 10:30.', status: 'todo', priority: 'high', dueDate: d(1), goalId: 'g_work', milestoneId: 'm_w2', tag: 'Tập trung', createdAt: today },
+            // 2 việc chưa gắn mục tiêu
+            { id: 't13', title: 'Gọi điện hỏi thăm gia đình cuối tuần', note: 'Chốt lịch về ăn cơm tối Chủ nhật.', status: 'todo', priority: 'medium', dueDate: today, goalId: null, milestoneId: null, tag: 'Gia đình', createdAt: today },
+            { id: 't14', title: 'Đặt lịch bảo dưỡng xe máy định kỳ', note: 'Thay nhớt và kiểm tra phanh.', status: 'todo', priority: 'low', dueDate: d(5), goalId: null, milestoneId: null, tag: 'Việc vặt', createdAt: today }
+        ],
+        habits: [
+            { id: 'h1', title: 'Ghi chép chi tiêu cuối ngày', frequency: 'Hằng ngày', color: '#10B981', goalId: 'g_finance', checkins: { [d(-5)]: true, [d(-4)]: true, [d(-3)]: true, [d(-2)]: true, [d(-1)]: true, [today]: true } },
+            { id: 'h2', title: 'Chạy bộ / vận động 30 phút', frequency: '5 ngày/tuần', color: '#0EA5E9', goalId: 'g_run', checkins: { [d(-4)]: true, [d(-2)]: true, [d(-1)]: true } },
+            { id: 'h3', title: 'Đọc sách 20 phút trước khi ngủ', frequency: 'Hằng ngày', color: '#8B5CF6', goalId: 'g_read', checkins: { [d(-3)]: true, [d(-2)]: true, [d(-1)]: true, [today]: true } },
+            { id: 'h4', title: 'Uống đủ 2 lít nước', frequency: 'Hằng ngày', color: '#4F46E5', goalId: null, checkins: { [d(-2)]: true, [d(-1)]: true, [today]: true } }
+        ],
+        transactions: [
+            { id: 'tx1', type: 'income', amount: 24000000, category: 'Lương', date: `${thisMonth}-05`, note: 'Lương tháng hiện tại', goalId: null },
+            { id: 'tx2', type: 'income', amount: 4500000, category: 'Thưởng', date: `${thisMonth}-15`, note: 'Thưởng dự án', goalId: null },
+            { id: 'tx3', type: 'saving', amount: 15000000, category: 'Quỹ dự phòng', date: d(-20), note: 'Chuyển vào quỹ dự phòng (đợt 1)', goalId: 'g_finance' },
+            { id: 'tx4', type: 'saving', amount: 17000000, category: 'Tiết kiệm mục tiêu', date: d(-2), note: 'Nạp bổ sung quỹ dự phòng', goalId: 'g_finance' },
+            { id: 'tx5', type: 'expense', amount: 4500000, category: 'Nhà cửa', date: `${thisMonth}-06`, note: 'Thuê nhà & phí quản lý', goalId: null },
+            { id: 'tx6', type: 'expense', amount: 2650000, category: 'Ăn uống', date: d(-3), note: 'Đi siêu thị & ăn ngoài', goalId: null },
+            { id: 'tx7', type: 'expense', amount: 650000, category: 'Di chuyển', date: d(-1), note: 'Đổ xăng & gửi xe', goalId: null },
+            { id: 'tx8', type: 'expense', amount: 1200000, category: 'Mua sắm', date: d(-4), note: 'Sách mới & phụ kiện bàn làm việc', goalId: null }
+        ],
+        budgets: {
+            'Ăn uống': 4000000,
+            'Nhà cửa': 5000000,
+            'Di chuyển': 1000000,
+            'Mua sắm': 1500000,
+            'Giải trí': 1000000
+        },
+        notes: [
+            { id: 'n1', title: 'Tổng kết tuần làm việc hiệu quả', content: 'Tuần này mình đã duy trì tốt thói quen ghi chép chi tiêu và hoàn thành mốc 30 triệu quỹ dự phòng. Tuần tới cần tập trung chạy thử 3.5km.', category: 'Nhật ký', mood: 'great', date: today, goalId: 'g_finance', pinned: true },
+            { id: 'n2', title: '3 ý hay từ "Tâm lý học về tiền"', content: '1. Giàu có là số tiền bạn giữ lại được, không phải số bạn tiêu.\n2. Sức mạnh lớn nhất của tiền là kiểm soát thời gian.\n3. Luôn chừa biên độ an toàn cho mọi kế hoạch.', category: 'Ghi chú', mood: 'happy', date: d(-3), goalId: 'g_read', pinned: false },
+            { id: 'n3', title: 'Ý tưởng tổ chức góc làm việc', content: 'Tối giản mặt bàn, đặt thêm 1 cây xanh nhỏ và tách riêng khung giờ check email vào 11h30 và 16h30.', category: 'Ý tưởng', mood: 'neutral', date: d(-1), goalId: 'g_work', pinned: false }
+        ],
+        focusSessions: [
+            { id: 'fs1', taskId: 't11', goalId: 'g_work', minutes: 25, date: today },
+            { id: 'fs2', taskId: 't3', goalId: 'g_finance', minutes: 25, date: today },
+            { id: 'fs3', taskId: 't7', goalId: 'g_read', minutes: 50, date: d(-2) }
+        ]
+    };
+}
+
+// =============================================================================
+// 4. GLOBAL STATE & PERSISTENCE
+// =============================================================================
+let state = loadState();
+let activeTab = 'dashboard';
+
+// View states
+let taskViewMode = 'list'; // 'list' | 'kanban'
+let taskFilters = { search: '', goalId: 'all', status: 'all', priority: 'all', groupByGoal: false };
+let noteFilters = { search: '', category: 'all' };
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let selectedCalDate = toDateStr();
+
+// Pomodoro state
+let pomoDurations = { focus: 25, short: 5, long: 15 };
+let pomoMode = 'focus';
+let pomoTimeLeft = 25 * 60;
+let pomoRunning = false;
+let pomoInterval = null;
+let pomoSelectedTaskId = '';
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.goals) && Array.isArray(parsed.tasks)) {
+                return parsed;
+            }
+        }
+    } catch (e) {
+        console.error('Lỗi đọc dữ liệu:', e);
+    }
+    const sample = getSampleData();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sample)); } catch {}
+    return sample;
+}
+
+function saveState() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateSidebarProfile();
+    } catch (e) {
+        showToast('Không thể lưu dữ liệu vào trình duyệt', 'error');
+    }
+}
+
+function updateSidebarProfile() {
+    const name = state.user?.name || 'Bạn';
+    const elName = document.getElementById('sidebar-username');
+    const elAv = document.getElementById('sidebar-avatar');
+    if (elName) elName.textContent = name;
+    if (elAv) elAv.textContent = name.trim().charAt(0).toUpperCase();
+}
+
+// =============================================================================
+// 5. CORE LINKED-DATA CALCULATIONS (MỤC TIÊU ↔ CỘT MỐC ↔ VIỆC ↔ THÓI QUEN ↔ TIỀN)
+// =============================================================================
+function getGoalById(id) {
+    if (!id) return null;
+    return state.goals.find(g => g.id === id) || null;
+}
+
+function getMilestoneById(goal, mId) {
+    if (!goal || !mId) return null;
+    return (goal.milestones || []).find(m => m.id === mId) || null;
+}
+
+function getGoalProgress(goal) {
+    if (!goal) return { pct: 0, mDone: 0, mTotal: 0, tDone: 0, tTotal: 0, hCount: 0, savedAmount: 0 };
+    const milestones = goal.milestones || [];
+    const mTotal = milestones.length;
+    const mDone = milestones.filter(m => m.done).length;
+
+    const linkedTasks = state.tasks.filter(t => t.goalId === goal.id);
+    const tTotal = linkedTasks.length;
+    const tDone = linkedTasks.filter(t => t.status === 'done').length;
+
+    const hCount = state.habits.filter(h => h.goalId === goal.id).length;
+
+    const savedAmount = state.transactions
+        .filter(tx => tx.goalId === goal.id && (tx.type === 'saving' || tx.type === 'income'))
+        .reduce((s, tx) => s + Number(tx.amount || 0), 0);
+
+    let pct = 0;
+    const mode = goal.progressMode || 'combined';
+    if (mode === 'tasks') {
+        pct = tTotal > 0 ? Math.round((tDone / tTotal) * 100) : 0;
+    } else if (mode === 'milestones') {
+        pct = mTotal > 0 ? Math.round((mDone / mTotal) * 100) : 0;
+    } else {
+        const total = mTotal + tTotal;
+        pct = total > 0 ? Math.round(((mDone + tDone) / total) * 100) : 0;
+    }
+
+    return { pct, mDone, mTotal, tDone, tTotal, hCount, savedAmount, mode };
+}
+
+function getModeLabel(mode) {
+    if (mode === 'tasks') return 'Theo công việc';
+    if (mode === 'milestones') return 'Theo cột mốc';
+    return 'Kết hợp';
+}
+
+function getHabitStreaks(habit) {
+    const checkins = habit.checkins || {};
+    let current = 0;
+    let cursor = toDateStr();
+    if (!checkins[cursor]) cursor = addDays(cursor, -1);
+    while (checkins[cursor]) {
+        current++;
+        cursor = addDays(cursor, -1);
+    }
+
+    // Best streak from sorted true dates
+    const dates = Object.keys(checkins).filter(k => checkins[k]).sort();
+    let best = 0, run = 0, prev = null;
+    for (const d of dates) {
+        if (prev && addDays(prev, 1) === d) run++;
+        else run = 1;
+        if (run > best) best = run;
+        prev = d;
+    }
+    return { current, best };
+}
+
+function getMonthFinanceSummary(monthStr = toDateStr().slice(0, 7)) {
+    const txs = state.transactions.filter(t => t.date && t.date.startsWith(monthStr));
+    const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+    const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+    const saving = txs.filter(t => t.type === 'saving').reduce((s, t) => s + Number(t.amount), 0);
+    return { income, expense, saving, balance: income - expense - saving, txs };
+}
+
+function goalBadgeHtml(goalId, compact = false) {
+    const g = getGoalById(goalId);
+    if (!g) return '';
+    return `<button type="button" onclick="event.stopPropagation(); openGoalDetailModal('${g.id}')"
+        class="inline-flex items-center gap-1.5 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'} rounded-full font-semibold border transition-opacity hover:opacity-80 max-w-full"
+        style="background-color:${g.color}18; color:${g.color}; border-color:${g.color}38" title="Mở chi tiết mục tiêu">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${g.color}"></span>
+        <span class="truncate max-w-[160px]">${escapeHtml(g.title)}</span>
+    </button>`;
+}
+
+// =============================================================================
+// 6. THEME, TOAST, MODAL & CONFIRM HELPERS
+// =============================================================================
+function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark = saved === 'dark' || (!saved && prefersDark);
+    document.documentElement.classList.toggle('dark', isDark);
+    syncThemeUI(isDark);
+}
+
+function toggleTheme() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    syncThemeUI(isDark);
+    renderCurrentView();
+}
+
+function syncThemeUI(isDark) {
+    document.querySelectorAll('.theme-icon-slot').forEach(el => {
+        el.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+    });
+    const label = document.getElementById('theme-label-text');
+    if (label) label.textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
+    const knob = document.getElementById('theme-knob');
+    if (knob) knob.style.transform = isDark ? 'translateX(14px)' : 'translateX(0)';
+}
+
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500/80',
+        info: 'bg-slate-900 dark:bg-indigo-600 text-white border-slate-700',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-500'
+    };
+    toast.className = `toast-item pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${styles[type] || styles.info}`;
+    toast.innerHTML = `<span class="mt-0.5 shrink-0">${ICONS.check}</span><span class="leading-snug">${escapeHtml(message)}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+    }, 3400);
+}
+
+function openModal(html, maxWidth = 'max-w-lg') {
+    const overlay = document.getElementById('modal-overlay');
+    const box = document.getElementById('modal-box');
+    box.className = `bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl w-full ${maxWidth} max-h-[92vh] overflow-y-auto animate-view`;
+    box.innerHTML = html;
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+}
+
+function closeModal() {
+    const overlay = document.getElementById('modal-overlay');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+}
+
+let confirmCallback = null;
+function openConfirm({ title, message, confirmText = 'Xác nhận xoá', danger = true, onConfirm }) {
+    confirmCallback = onConfirm;
+    const overlay = document.getElementById('confirm-overlay');
+    const box = document.getElementById('confirm-box');
+    box.innerHTML = `
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">${escapeHtml(title)}</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">${escapeHtml(message)}</p>
+        <div class="flex justify-end gap-2">
+            <button onclick="closeConfirm()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Huỷ</button>
+            <button onclick="runConfirm()" class="px-4 py-2 rounded-xl text-sm font-semibold text-white ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'}">${escapeHtml(confirmText)}</button>
+        </div>
+    `;
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+}
+
+function closeConfirm() {
+    document.getElementById('confirm-overlay').classList.add('hidden');
+    document.getElementById('confirm-overlay').classList.remove('flex');
+    confirmCallback = null;
+}
+
+function runConfirm() {
+    const cb = confirmCallback;
+    closeConfirm();
+    if (typeof cb === 'function') cb();
+}
+
+document.getElementById('modal-overlay').addEventListener('click', e => {
+    if (e.target.id === 'modal-overlay') closeModal();
+});
+document.getElementById('confirm-overlay').addEventListener('click', e => {
+    if (e.target.id === 'confirm-overlay') closeConfirm();
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        if (!document.getElementById('confirm-overlay').classList.contains('hidden')) closeConfirm();
+        else if (!document.getElementById('modal-overlay').classList.contains('hidden')) closeModal();
+        else toggleMobileDrawer(false);
+    }
+});
+
+// =============================================================================
+// 7. NAVIGATION
+// =============================================================================
+function toggleMobileDrawer(open) {
+    const el = document.getElementById('mobile-drawer-overlay');
+    if (open) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+}
+
+function renderNav() {
+    const makeHtml = (isMobile = false) => NAV_ITEMS.map(item => {
+        const active = activeTab === item.id;
+        return `
+            <button onclick="switchTab('${item.id}'); ${isMobile ? 'toggleMobileDrawer(false);' : ''}"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    active
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-slate-100'
+                }">
+                <span class="${active ? 'text-indigo-600 dark:text-indigo-400' : ''}">${ICONS[item.icon]}</span>
+                <span>${item.label}</span>
+            </button>
+        `;
+    }).join('');
+    document.getElementById('desktop-nav').innerHTML = makeHtml(false);
+    document.getElementById('mobile-drawer-nav').innerHTML = makeHtml(true);
+}
+
+function switchTab(tabId) {
+    activeTab = tabId;
+    renderNav();
+    renderCurrentView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderCurrentView() {
+    const container = document.getElementById('app-view');
+    switch (activeTab) {
+        case 'dashboard': container.innerHTML = viewDashboard(); break;
+        case 'tasks': container.innerHTML = viewTasks(); break;
+        case 'goals': container.innerHTML = viewGoals(); break;
+        case 'habits': container.innerHTML = viewHabits(); break;
+        case 'finance': container.innerHTML = viewFinance(); break;
+        case 'notes': container.innerHTML = viewNotes(); break;
+        case 'focus': container.innerHTML = viewFocus(); break;
+    }
+}
+
+// =============================================================================
+// 8. SHARED TASK TOGGLE (AUTO-UPDATE GOAL % + TOAST)
+// =============================================================================
+function toggleTaskDone(taskId) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task) return;
+    task.status = task.status === 'done' ? 'todo' : 'done';
+    saveState();
+
+    const goal = getGoalById(task.goalId);
+    if (goal && task.status === 'done') {
+        const { pct } = getGoalProgress(goal);
+        showToast(`Đã hoàn thành! Tiến độ mục tiêu "${goal.title}" tăng lên ${pct}%`, 'success');
+    } else if (goal) {
+        const { pct } = getGoalProgress(goal);
+        showToast(`Đã mở lại việc. Mục tiêu "${goal.title}" hiện ở ${pct}%`, 'info');
+    } else {
+        showToast(task.status === 'done' ? 'Đã hoàn thành công việc!' : 'Đã mở lại công việc.', 'info');
+    }
+
+    renderCurrentView();
+    // Nếu đang mở modal chi tiết mục tiêu thì refresh lại modal đó luôn
+    const activeGoalModalId = document.getElementById('goal-detail-root')?.dataset?.goalId;
+    if (activeGoalModalId) openGoalDetailModal(activeGoalModalId);
+}
+
+function updateTaskStatus(taskId, newStatus) {
+    const task = state.tasks.find(t => t.id === taskId);
+    if (!task || task.status === newStatus) return;
+    const wasDone = task.status === 'done';
+    task.status = newStatus;
+    saveState();
+
+    const goal = getGoalById(task.goalId);
+    if (goal && newStatus === 'done' && !wasDone) {
+        const { pct } = getGoalProgress(goal);
+        showToast(`Đã hoàn thành! Tiến độ mục tiêu "${goal.title}" tăng lên ${pct}%`, 'success');
+    } else {
+        showToast(`Đã chuyển sang ${newStatus === 'todo' ? 'Cần làm' : newStatus === 'in_progress' ? 'Đang làm' : 'Hoàn thành'}`, 'info');
+    }
+
+    renderCurrentView();
+    const activeGoalModalId = document.getElementById('goal-detail-root')?.dataset?.goalId;
+    if (activeGoalModalId) openGoalDetailModal(activeGoalModalId);
+}
+
+// =============================================================================
+// 9. TAB 1: DASHBOARD (TỔNG QUAN)
+// =============================================================================
+function viewDashboard() {
+    const today = toDateStr();
+    const pendingOrOverdue = state.tasks.filter(t => t.status !== 'done' && t.dueDate && t.dueDate <= today);
+    const todayTasks = state.tasks
+        .filter(t => t.dueDate === today || (t.status !== 'done' && t.dueDate < today))
+        .sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0));
+
+    const maxStreak = state.habits.reduce((mx, h) => Math.max(mx, getHabitStreaks(h).current), 0);
+    const { balance, expense } = getMonthFinanceSummary();
+
+    const avgGoal = state.goals.length > 0
+        ? Math.round(state.goals.reduce((s, g) => s + getGoalProgress(g).pct, 0) / state.goals.length)
+        : 0;
+
+    return `
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Hôm nay · ${formatDateVN(today)}</p>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Xin chào, ${escapeHtml(state.user?.name || 'Bạn')}</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Tích hoàn thành công việc bên dưới để thấy tiến độ mục tiêu tự động cập nhật ngay lập tức.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-500/20">
+                    ${ICONS.plus} Thêm việc
+                </button>
+                <button onclick="openGoalModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold">
+                    ${ICONS.plus} Thêm mục tiêu
+                </button>
+            </div>
+        </div>
+
+        <!-- 4 KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                    <span>Cần làm / quá hạn</span>
+                    <span class="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">${ICONS.tasks}</span>
+                </div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white">${pendingOrOverdue.length} việc</div>
+                <p class="text-xs text-slate-400 mt-1">Tổng cộng ${state.tasks.filter(t=>t.status==='done').length}/${state.tasks.length} việc đã xong</p>
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                    <span>Chuỗi thói quen cao nhất</span>
+                    <span class="p-2 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-500">${ICONS.habits}</span>
+                </div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white">${maxStreak} ngày</div>
+                <p class="text-xs text-slate-400 mt-1">Đang theo dõi ${state.habits.length} thói quen</p>
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                    <span>Số dư tháng này</span>
+                    <span class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">${ICONS.finance}</span>
+                </div>
+                <div class="text-2xl font-bold ${balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}">${formatVND(balance)}</div>
+                <p class="text-xs text-slate-400 mt-1">Chi tiêu: ${formatVND(expense)}</p>
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                    <span>Tiến độ mục tiêu TB</span>
+                    <span class="p-2 rounded-lg bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400">${ICONS.goals}</span>
+                </div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white">${avgGoal}%</div>
+                <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
+                    <div class="h-full bg-violet-500 rounded-full transition-all" style="width:${avgGoal}%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bento Main -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Việc hôm nay & ưu tiên -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 dark:text-white">Việc ưu tiên & hôm nay</h3>
+                        <button onclick="switchTab('tasks')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Xem tất cả →</button>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${todayTasks.length === 0 ? `<p class="text-sm text-slate-400 py-6 text-center">Không có việc đến hạn hôm nay.</p>` : todayTasks.map(t => {
+                            const done = t.status === 'done';
+                            const overdue = !done && t.dueDate < today;
+                            return `
+                                <div class="flex items-start gap-3 p-3 rounded-xl border border-slate-100 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                                    <button onclick="toggleTaskDone('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'}">
+                                        ${done ? ICONS.check : ''}
+                                    </button>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-sm font-semibold ${done ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(t.title)}</span>
+                                            ${overdue ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300">Quá hạn</span>` : ''}
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                            ${goalBadgeHtml(t.goalId, true)}
+                                            <span class="text-[11px] text-slate-400">${formatDateVN(t.dueDate)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <!-- Thói quen hôm nay -->
+                <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 dark:text-white">Thói quen hôm nay</h3>
+                        <button onclick="switchTab('habits')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Lưới 7 ngày →</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${state.habits.length === 0 ? `<p class="text-sm text-slate-400 col-span-2 py-4 text-center">Chưa có thói quen nào.</p>` : state.habits.map(h => {
+                            const checked = !!h.checkins?.[today];
+                            const streak = getHabitStreaks(h).current;
+                            return `
+                                <button onclick="toggleHabitCheckin('${h.id}', '${today}')" class="flex items-center justify-between p-3 rounded-xl border text-left transition-all ${checked ? 'bg-emerald-50/70 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/60' : 'border-slate-100 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+                                    <div class="min-w-0 pr-2">
+                                        <p class="text-sm font-semibold truncate ${checked ? 'text-emerald-800 dark:text-emerald-300' : ''}">${escapeHtml(h.title)}</p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5">Chuỗi ${streak} ngày</p>
+                                    </div>
+                                    <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-white ${checked ? '' : 'border border-slate-300 dark:border-slate-600 text-transparent'}" style="${checked ? `background-color:${h.color}` : ''}">${ICONS.check}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mục tiêu đang chạy & Focus -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 dark:text-white">Mục tiêu đang chạy</h3>
+                        <button onclick="switchTab('goals')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Mở trung tâm →</button>
+                    </div>
+                    <div class="space-y-3">
+                        ${state.goals.length === 0 ? `<p class="text-sm text-slate-400 py-6 text-center">Chưa có mục tiêu nào.</p>` : state.goals.map(g => {
+                            const p = getGoalProgress(g);
+                            const remain = p.tTotal - p.tDone;
+                            return `
+                                <div onclick="openGoalDetailModal('${g.id}')" class="p-3.5 rounded-xl border border-slate-100 dark:border-slate-700/60 hover:border-indigo-300 dark:hover:border-indigo-500/50 cursor-pointer transition-all">
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${g.color}"></span>
+                                            <h4 class="font-semibold text-sm truncate">${escapeHtml(g.title)}</h4>
+                                        </div>
+                                        <span class="text-xs font-bold shrink-0" style="color:${g.color}">${p.pct}%</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mb-2">
+                                        <div class="h-full rounded-full transition-all duration-300" style="width:${p.pct}%; background-color:${g.color}"></div>
+                                    </div>
+                                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                        <span>${p.mDone}/${p.mTotal} cột mốc · còn ${remain} việc</span>
+                                        <span class="font-medium">${getModeLabel(p.mode)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-5 text-white shadow-md shadow-indigo-500/20">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Tập trung sâu</span>
+                        ${ICONS.focus}
+                    </div>
+                    <p class="text-3xl font-extrabold tabular-nums my-1">${formatPomo(pomoTimeLeft)}</p>
+                    <p class="text-xs text-indigo-100 mb-4">Hôm nay đã hoàn thành ${state.focusSessions.filter(f => f.date === today).length} phiên Pomodoro.</p>
+                    <button onclick="switchTab('focus')" class="w-full py-2.5 rounded-xl bg-white text-indigo-700 text-sm font-semibold hover:bg-indigo-50 transition-colors">
+                        Mở đồng hồ Pomodoro & Lịch
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// =============================================================================
+// 10. TAB 2: TASKS (LIST & KANBAN + LIÊN KẾT MỤC TIÊU)
+// =============================================================================
+function viewTasks() {
+    const filtered = state.tasks.filter(t => {
+        const s = taskFilters.search.trim().toLowerCase();
+        const matchSearch = !s || t.title.toLowerCase().includes(s) || (t.note || '').toLowerCase().includes(s) || (t.tag || '').toLowerCase().includes(s);
+        const matchGoal = taskFilters.goalId === 'all' ? true :
+                          taskFilters.goalId === 'none' ? !t.goalId :
+                          t.goalId === taskFilters.goalId;
+        const matchStatus = taskFilters.status === 'all' || t.status === taskFilters.status;
+        const matchPrio = taskFilters.priority === 'all' || t.priority === taskFilters.priority;
+        return matchSearch && matchGoal && matchStatus && matchPrio;
+    });
+
+    return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Công việc</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Quản lý việc cần làm gắn kết trực tiếp với Mục tiêu & Cột mốc.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl flex items-center text-xs font-semibold">
+                    <button onclick="taskViewMode='list'; renderCurrentView();" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${taskViewMode==='list'?'bg-white dark:bg-[#1E293B] text-indigo-600 dark:text-indigo-400 shadow-sm':'text-slate-500'}">${ICONS.list} List</button>
+                    <button onclick="taskViewMode='kanban'; renderCurrentView();" class="px-3 py-1.5 rounded-lg flex items-center gap-1.5 ${taskViewMode==='kanban'?'bg-white dark:bg-[#1E293B] text-indigo-600 dark:text-indigo-400 shadow-sm':'text-slate-500'}">${ICONS.columns} Kanban</button>
+                </div>
+                <button onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                    ${ICONS.plus} Thêm việc
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-4 mb-6 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="relative">
+                    <span class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">${ICONS.search}</span>
+                    <input type="text" placeholder="Tìm công việc..." value="${escapeHtml(taskFilters.search)}" oninput="taskFilters.search=this.value; renderCurrentView();"
+                        class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <select onchange="taskFilters.goalId=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    <option value="all" ${taskFilters.goalId==='all'?'selected':''}>Mục tiêu: Tất cả</option>
+                    <option value="none" ${taskFilters.goalId==='none'?'selected':''}>Chưa gắn mục tiêu</option>
+                    ${state.goals.map(g => `<option value="${g.id}" ${taskFilters.goalId===g.id?'selected':''}>${escapeHtml(g.title)}</option>`).join('')}
+                </select>
+                <select onchange="taskFilters.status=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    <option value="all" ${taskFilters.status==='all'?'selected':''}>Trạng thái: Tất cả</option>
+                    <option value="todo" ${taskFilters.status==='todo'?'selected':''}>Cần làm</option>
+                    <option value="in_progress" ${taskFilters.status==='in_progress'?'selected':''}>Đang làm</option>
+                    <option value="done" ${taskFilters.status==='done'?'selected':''}>Hoàn thành</option>
+                </select>
+                <select onchange="taskFilters.priority=this.value; renderCurrentView();" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    <option value="all" ${taskFilters.priority==='all'?'selected':''}>Ưu tiên: Tất cả</option>
+                    <option value="high" ${taskFilters.priority==='high'?'selected':''}>Cao</option>
+                    <option value="medium" ${taskFilters.priority==='medium'?'selected':''}>Trung bình</option>
+                    <option value="low" ${taskFilters.priority==='low'?'selected':''}>Thấp</option>
+                </select>
+            </div>
+            ${taskViewMode === 'list' ? `
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" ${taskFilters.groupByGoal ? 'checked' : ''} onchange="taskFilters.groupByGoal=this.checked; renderCurrentView();" class="rounded accent-indigo-600 w-4 h-4">
+                    <span>Nhóm theo mục tiêu</span>
+                </label>
+            ` : ''}
+        </div>
+
+        ${taskViewMode === 'list' ? renderTasksList(filtered) : renderTasksKanban(filtered)}
+    `;
+}
+
+function renderTaskRow(t) {
+    const done = t.status === 'done';
+    const goal = getGoalById(t.goalId);
+    const ms = getMilestoneById(goal, t.milestoneId);
+    const prioMap = {
+        high: ['Cao', 'bg-rose-50 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300'],
+        medium: ['Trung bình', 'bg-amber-50 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300'],
+        low: ['Thấp', 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300']
+    };
+    const [pLabel, pCls] = prioMap[t.priority] || prioMap.medium;
+
+    return `
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-sm hover:shadow-md transition-all">
+            <div class="flex items-start gap-3 flex-1 min-w-0">
+                <button onclick="toggleTaskDone('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'}">
+                    ${done ? ICONS.check : ''}
+                </button>
+                <div class="min-w-0 flex-1">
+                    <h4 class="font-semibold text-sm ${done ? 'line-through text-slate-400' : 'text-slate-900 dark:text-white'}">${escapeHtml(t.title)}</h4>
+                    ${t.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(t.note)}</p>` : ''}
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                        ${goalBadgeHtml(t.goalId)}
+                        ${ms ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">↳ ${escapeHtml(ms.title)}</span>` : ''}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${pCls}">${pLabel}</span>
+                        ${t.tag ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500">#${escapeHtml(t.tag)}</span>` : ''}
+                        <span class="text-[11px] text-slate-400 inline-flex items-center gap-1">${ICONS.calendar} ${formatDateVN(t.dueDate)}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 self-end sm:self-center">
+                <select onchange="updateTaskStatus('${t.id}', this.value)" class="text-xs px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium">
+                    <option value="todo" ${t.status==='todo'?'selected':''}>Cần làm</option>
+                    <option value="in_progress" ${t.status==='in_progress'?'selected':''}>Đang làm</option>
+                    <option value="done" ${t.status==='done'?'selected':''}>Hoàn thành</option>
+                </select>
+                <button onclick="openTaskModal('${t.id}')" class="p-2 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-slate-800" title="Sửa">${ICONS.edit}</button>
+                <button onclick="confirmDeleteTask('${t.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-800" title="Xoá">${ICONS.trash}</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderTasksList(tasks) {
+    if (tasks.length === 0) {
+        return `<div class="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl p-12 text-center text-slate-400 text-sm">Không tìm thấy công việc phù hợp.</div>`;
+    }
+    if (!taskFilters.groupByGoal) {
+        return `<div class="space-y-3">${tasks.map(renderTaskRow).join('')}</div>`;
+    }
+    const groups = [];
+    state.goals.forEach(g => {
+        const gt = tasks.filter(t => t.goalId === g.id);
+        if (gt.length) groups.push({ title: g.title, color: g.color, goalId: g.id, tasks: gt });
+    });
+    const unlinked = tasks.filter(t => !getGoalById(t.goalId));
+    if (unlinked.length) groups.push({ title: 'Chưa gắn mục tiêu', color: '#94A3B8', goalId: null, tasks: unlinked });
+
+    return `<div class="space-y-6">
+        ${groups.map(gr => `
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${gr.color}"></span>
+                    <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100">${escapeHtml(gr.title)}</h3>
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-500 font-semibold">${gr.tasks.length}</span>
+                    ${gr.goalId ? `<button onclick="openGoalDetailModal('${gr.goalId}')" class="ml-auto text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Chi tiết mục tiêu →</button>` : ''}
+                </div>
+                <div class="space-y-2.5">${gr.tasks.map(renderTaskRow).join('')}</div>
+            </div>
+        `).join('')}
+    </div>`;
+}
+
+function renderTasksKanban(tasks) {
+    const cols = [
+        { id: 'todo', label: 'Cần làm', dot: 'bg-slate-400', bg: 'bg-slate-100/70 dark:bg-slate-800/40' },
+        { id: 'in_progress', label: 'Đang làm', dot: 'bg-indigo-500', bg: 'bg-indigo-50/40 dark:bg-indigo-900/10' },
+        { id: 'done', label: 'Hoàn thành', dot: 'bg-emerald-500', bg: 'bg-emerald-50/40 dark:bg-emerald-900/10' }
+    ];
+    return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            ${cols.map(col => {
+                const list = tasks.filter(t => t.status === col.id);
+                return `
+                    <div class="rounded-2xl p-4 ${col.bg} border border-slate-200/70 dark:border-slate-700/60 min-h-[320px]"
+                         ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                         ondragleave="this.classList.remove('drag-over')"
+                         ondrop="handleKanbanDrop(event, '${col.id}'); this.classList.remove('drag-over')">
+                        <div class="flex items-center justify-between mb-4 px-1">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
+                                <h3 class="font-bold text-sm">${col.label}</h3>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white dark:bg-slate-700 text-slate-500 dark:text-slate-300">${list.length}</span>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            ${list.map(t => {
+                                const g = getGoalById(t.goalId);
+                                const ms = getMilestoneById(g, t.milestoneId);
+                                return `
+                                    <div draggable="true" ondragstart="event.dataTransfer.setData('text/plain', '${t.id}')"
+                                         class="bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-xl p-3.5 shadow-sm cursor-grab active:cursor-grabbing hover:shadow-md transition-all">
+                                        <div class="flex items-start justify-between gap-2 mb-2">
+                                            <div class="flex flex-wrap gap-1">${goalBadgeHtml(t.goalId, true)}</div>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button onclick="openTaskModal('${t.id}')" class="text-slate-400 hover:text-indigo-500">${ICONS.edit}</button>
+                                                <button onclick="confirmDeleteTask('${t.id}')" class="text-slate-400 hover:text-rose-500">${ICONS.trash}</button>
+                                            </div>
+                                        </div>
+                                        <h4 class="font-semibold text-sm ${t.status==='done'?'line-through opacity-60':''}">${escapeHtml(t.title)}</h4>
+                                        ${ms ? `<p class="text-[11px] text-slate-400 mt-1">↳ ${escapeHtml(ms.title)}</p>` : ''}
+                                        <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                                            <span class="text-[11px] text-slate-400">${formatDateVN(t.dueDate)}</span>
+                                            <select onchange="updateTaskStatus('${t.id}', this.value)" class="text-[10px] px-1.5 py-1 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                                <option value="todo" ${t.status==='todo'?'selected':''}>Cần làm</option>
+                                                <option value="in_progress" ${t.status==='in_progress'?'selected':''}>Đang làm</option>
+                                                <option value="done" ${t.status==='done'?'selected':''}>Hoàn thành</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function handleKanbanDrop(e, newStatus) {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain');
+    updateTaskStatus(id, newStatus);
+}
+
+function confirmDeleteTask(id) {
+    const t = state.tasks.find(x => x.id === id);
+    if (!t) return;
+    openConfirm({
+        title: 'Xoá công việc?',
+        message: `Bạn có chắc muốn xoá công việc "${t.title}"?`,
+        onConfirm: () => {
+            state.tasks = state.tasks.filter(x => x.id !== id);
+            saveState();
+            showToast('Đã xoá công việc', 'info');
+            renderCurrentView();
+        }
+    });
+}
+
+function openTaskModal(id = null, presetGoalId = null) {
+    const t = id ? state.tasks.find(x => x.id === id) : {
+        title: '', note: '', status: 'todo', priority: 'medium', dueDate: toDateStr(),
+        goalId: presetGoalId || '', milestoneId: '', tag: ''
+    };
+    const selectedGoal = getGoalById(t.goalId);
+    const msOptions = selectedGoal ? (selectedGoal.milestones || []) : [];
+
+    openModal(`
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold">${id ? 'Chỉnh sửa công việc' : 'Thêm công việc mới'}</h3>
+                <button onclick="closeModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.x}</button>
+            </div>
+            <form onsubmit="saveTaskForm(event, '${id || ''}')" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Tên công việc *</label>
+                    <input required id="tf-title" value="${escapeHtml(t.title)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Ghi chú</label>
+                    <textarea id="tf-note" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(t.note)}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Mục tiêu liên kết</label>
+                        <select id="tf-goal" onchange="syncTaskMilestoneDropdown()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <option value="">-- Không gắn mục tiêu --</option>
+                            ${state.goals.map(g => `<option value="${g.id}" ${t.goalId===g.id?'selected':''}>${escapeHtml(g.title)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Cột mốc liên kết</label>
+                        <select id="tf-milestone" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <option value="">-- Không chọn --</option>
+                            ${msOptions.map(m => `<option value="${m.id}" ${t.milestoneId===m.id?'selected':''}>${escapeHtml(m.title)}</option>`).join('')}
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Trạng thái</label>
+                        <select id="tf-status" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <option value="todo" ${t.status==='todo'?'selected':''}>Cần làm</option>
+                            <option value="in_progress" ${t.status==='in_progress'?'selected':''}>Đang làm</option>
+                            <option value="done" ${t.status==='done'?'selected':''}>Hoàn thành</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Ưu tiên</label>
+                        <select id="tf-priority" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <option value="high" ${t.priority==='high'?'selected':''}>Cao</option>
+                            <option value="medium" ${t.priority==='medium'?'selected':''}>Trung bình</option>
+                            <option value="low" ${t.priority==='low'?'selected':''}>Thấp</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Hạn chót</label>
+                        <input type="date" id="tf-date" value="${t.dueDate || toDateStr()}" class="w-full px-2 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Nhãn (tag)</label>
+                    <input id="tf-tag" value="${escapeHtml(t.tag)}" placeholder="VD: Hệ thống, Tập luyện..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Huỷ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Lưu công việc</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function syncTaskMilestoneDropdown() {
+    const goalId = document.getElementById('tf-goal').value;
+    const msSelect = document.getElementById('tf-milestone');
+    const goal = getGoalById(goalId);
+    const list = goal ? (goal.milestones || []) : [];
+    msSelect.innerHTML = `<option value="">-- Không chọn --</option>` +
+        list.map(m => `<option value="${m.id}">${escapeHtml(m.title)}</option>`).join('');
+}
+
+function saveTaskForm(e, id) {
+    e.preventDefault();
+    const goalId = document.getElementById('tf-goal').value || null;
+    const rawMs = document.getElementById('tf-milestone').value || null;
+    const validGoal = getGoalById(goalId);
+    const milestoneId = (validGoal && rawMs && getMilestoneById(validGoal, rawMs)) ? rawMs : null;
+
+    const payload = {
+        title: document.getElementById('tf-title').value.trim(),
+        note: document.getElementById('tf-note').value.trim(),
+        goalId,
+        milestoneId,
+        status: document.getElementById('tf-status').value,
+        priority: document.getElementById('tf-priority').value,
+        dueDate: document.getElementById('tf-date').value || toDateStr(),
+        tag: document.getElementById('tf-tag').value.trim()
+    };
+
+    if (id) {
+        const idx = state.tasks.findIndex(x => x.id === id);
+        if (idx > -1) state.tasks[idx] = { ...state.tasks[idx], ...payload };
+        showToast('Đã cập nhật công việc');
+    } else {
+        state.tasks.unshift({ id: uid('t'), createdAt: toDateStr(), ...payload });
+        showToast('Đã thêm công việc mới');
+    }
+    saveState();
+    closeModal();
+    renderCurrentView();
+}
+
+// =============================================================================
+// 11. TAB 3: GOALS (TRUNG TÂM LIÊN KẾT)
+// =============================================================================
+function viewGoals() {
+    return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Mục tiêu & Liên kết</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Bấm vào bất kỳ mục tiêu nào để quản lý cột mốc, công việc, thói quen và tài chính liên quan.</p>
+            </div>
+            <button onclick="openGoalModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                ${ICONS.plus} Thêm mục tiêu
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            ${state.goals.length === 0 ? `<div class="md:col-span-2 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl p-12 text-center text-slate-400 text-sm">Chưa có mục tiêu nào. Hãy tạo mục tiêu đầu tiên!</div>` :
+              state.goals.map(g => {
+                const p = getGoalProgress(g);
+                const left = daysRemaining(g.deadline);
+                const leftText = left === null ? '' : (left < 0 ? `Quá hạn ${Math.abs(left)} ngày` : (left === 0 ? 'Hạn hôm nay' : `Còn ${left} ngày`));
+                return `
+                    <div onclick="openGoalDetailModal('${g.id}')" class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 hover:border-indigo-300 dark:hover:border-indigo-500/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold" style="background-color:${g.color}1A; color:${g.color}">${escapeHtml(g.category)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${getModeLabel(p.mode)}</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">${escapeHtml(g.title)}</h3>
+                            <p class="text-xs text-slate-400 mb-4 flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1">${ICONS.calendar} ${formatDateVN(g.deadline)}</span>
+                                ${leftText ? `<span>· ${leftText}</span>` : ''}
+                            </p>
+
+                            <div class="flex items-baseline justify-between mb-1.5">
+                                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Tiến độ tự động</span>
+                                <span class="text-2xl font-extrabold" style="color:${g.color}">${p.pct}%</span>
+                            </div>
+                            <div class="h-3 w-full bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+                                <div class="h-full rounded-full transition-all duration-300" style="width:${p.pct}%; background-color:${g.color}"></div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <span>${p.mDone}/${p.mTotal} cột mốc · ${p.tDone}/${p.tTotal} công việc · ${p.hCount} thói quen</span>
+                            ${g.targetAmount > 0 ? `<span class="font-semibold text-emerald-600 dark:text-emerald-400">${formatVND(p.savedAmount)} / ${formatVND(g.targetAmount)}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function openGoalModal(id = null) {
+    const g = id ? getGoalById(id) : {
+        title: '', category: 'Cá nhân', color: '#4F46E5', deadline: addDays(toDateStr(), 30),
+        description: '', progressMode: 'combined', targetAmount: 0
+    };
+    openModal(`
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold">${id ? 'Sửa mục tiêu' : 'Thêm mục tiêu mới'}</h3>
+                <button onclick="closeModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.x}</button>
+            </div>
+            <form onsubmit="saveGoalForm(event, '${id || ''}')" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Tên mục tiêu *</label>
+                    <input required id="gf-title" value="${escapeHtml(g.title)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Mô tả</label>
+                    <textarea id="gf-desc" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">${escapeHtml(g.description)}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Danh mục</label>
+                        <select id="gf-cat" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            ${GOAL_CATEGORIES.map(c => `<option ${g.category===c?'selected':''}>${c}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Hạn chót</label>
+                        <input type="date" id="gf-date" value="${g.deadline || ''}" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Chế độ tính %</label>
+                        <select id="gf-mode" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <option value="combined" ${g.progressMode==='combined'?'selected':''}>Kết hợp (Cột mốc + Việc)</option>
+                            <option value="tasks" ${g.progressMode==='tasks'?'selected':''}>Chỉ theo Công việc</option>
+                            <option value="milestones" ${g.progressMode==='milestones'?'selected':''}>Chỉ theo Cột mốc</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Số tiền mục tiêu (VNĐ)</label>
+                        <input type="number" min="0" step="100000" id="gf-target" value="${g.targetAmount || 0}" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Màu nhận diện</label>
+                    <div class="flex gap-2">
+                        ${GOAL_COLORS.map(c => `
+                            <label class="cursor-pointer">
+                                <input type="radio" name="gf-color" value="${c}" class="peer sr-only" ${g.color===c?'checked':''}>
+                                <span class="block w-7 h-7 rounded-full border-2 border-transparent peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-slate-400" style="background-color:${c}"></span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500">Huỷ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Lưu mục tiêu</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function saveGoalForm(e, id) {
+    e.preventDefault();
+    const color = document.querySelector('input[name="gf-color"]:checked')?.value || '#4F46E5';
+    const payload = {
+        title: document.getElementById('gf-title').value.trim(),
+        description: document.getElementById('gf-desc').value.trim(),
+        category: document.getElementById('gf-cat').value,
+        deadline: document.getElementById('gf-date').value,
+        progressMode: document.getElementById('gf-mode').value,
+        targetAmount: Number(document.getElementById('gf-target').value) || 0,
+        color
+    };
+    if (id) {
+        const idx = state.goals.findIndex(x => x.id === id);
+        if (idx > -1) state.goals[idx] = { ...state.goals[idx], ...payload };
+        showToast('Đã cập nhật mục tiêu');
+        saveState();
+        closeModal();
+        renderCurrentView();
+        openGoalDetailModal(id);
+    } else {
+        state.goals.unshift({ id: uid('g'), milestones: [], ...payload });
+        showToast('Đã tạo mục tiêu mới');
+        saveState();
+        closeModal();
+        renderCurrentView();
+    }
+}
+
+function confirmDeleteGoal(id) {
+    const g = getGoalById(id);
+    if (!g) return;
+    openConfirm({
+        title: 'Xoá mục tiêu này?',
+        message: `Các công việc, thói quen, giao dịch và ghi chú liên kết với "${g.title}" sẽ KHÔNG bị xoá — chúng chỉ được tự động gỡ liên kết.`,
+        onConfirm: () => {
+            state.tasks.forEach(t => { if (t.goalId === id) { t.goalId = null; t.milestoneId = null; } });
+            state.habits.forEach(h => { if (h.goalId === id) h.goalId = null; });
+            state.transactions.forEach(tx => { if (tx.goalId === id) tx.goalId = null; });
+            state.notes.forEach(n => { if (n.goalId === id) n.goalId = null; });
+            state.focusSessions.forEach(f => { if (f.goalId === id) f.goalId = null; });
+            state.goals = state.goals.filter(x => x.id !== id);
+            saveState();
+            closeModal();
+            showToast(`Đã xoá mục tiêu và gỡ liên kết an toàn.`, 'info');
+            renderCurrentView();
+        }
+    });
+}
+
+function openGoalDetailModal(goalId) {
+    const g = getGoalById(goalId);
+    if (!g) return;
+    const p = getGoalProgress(g);
+    const linkedTasks = state.tasks.filter(t => t.goalId === g.id);
+    const unlinkedTasks = state.tasks.filter(t => t.goalId !== g.id);
+    const linkedHabits = state.habits.filter(h => h.goalId === g.id);
+    const unlinkedHabits = state.habits.filter(h => h.goalId !== g.id);
+    const linkedTxs = state.transactions.filter(tx => tx.goalId === g.id).sort((a, b) => b.date.localeCompare(a.date));
+    const today = toDateStr();
+
+    openModal(`
+        <div id="goal-detail-root" data-goal-id="${g.id}" class="p-6 space-y-6">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold" style="background-color:${g.color}1A; color:${g.color}">${escapeHtml(g.category)}</span>
+                        <span class="text-xs text-slate-400">Hạn: ${formatDateVN(g.deadline)}</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">${escapeHtml(g.title)}</h3>
+                    ${g.description ? `<p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(g.description)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="openGoalModal('${g.id}')" class="p-2 rounded-xl text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Sửa mục tiêu">${ICONS.edit}</button>
+                    <button onclick="confirmDeleteGoal('${g.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="Xoá mục tiêu">${ICONS.trash}</button>
+                    <button onclick="closeModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.x}</button>
+                </div>
+            </div>
+
+            <!-- Progress & Mode Switcher -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div>
+                        <span class="text-2xl font-extrabold" style="color:${g.color}">${p.pct}%</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 ml-2">${p.mDone}/${p.mTotal} cột mốc · ${p.tDone}/${p.tTotal} công việc · ${p.hCount} thói quen</span>
+                    </div>
+                    <select onchange="changeGoalProgressMode('${g.id}', this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700">
+                        <option value="combined" ${p.mode==='combined'?'selected':''}>Tính: Kết hợp</option>
+                        <option value="tasks" ${p.mode==='tasks'?'selected':''}>Tính: Chỉ công việc</option>
+                        <option value="milestones" ${p.mode==='milestones'?'selected':''}>Tính: Chỉ cột mốc</option>
+                    </select>
+                </div>
+                <div class="h-3 w-full bg-slate-200/70 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${p.pct}%; background-color:${g.color}"></div>
+                </div>
+            </div>
+
+            <!-- Tài chính liên quan -->
+            ${(g.targetAmount > 0 || linkedTxs.length > 0) ? `
+                <div class="p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-900/10">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-sm font-bold text-emerald-800 dark:text-emerald-300">Tài chính tích luỹ liên quan</h4>
+                        <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${formatVND(p.savedAmount)}${g.targetAmount > 0 ? ` / ${formatVND(g.targetAmount)}` : ''}</span>
+                    </div>
+                    ${g.targetAmount > 0 ? `
+                        <div class="h-2 w-full bg-emerald-200/60 dark:bg-emerald-900/40 rounded-full overflow-hidden mb-3">
+                            <div class="h-full bg-emerald-500 rounded-full" style="width:${Math.min(100, Math.round(p.savedAmount / g.targetAmount * 100))}%"></div>
+                        </div>
+                    ` : ''}
+                    <div class="space-y-1.5 text-xs">
+                        ${linkedTxs.map(tx => `
+                            <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                                <span>${formatDateVN(tx.date)} · ${escapeHtml(tx.note || tx.category)}</span>
+                                <span class="font-semibold text-emerald-600 dark:text-emerald-400">+${formatVND(tx.amount)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : ''}
+
+            <!-- Cột mốc -->
+            <div>
+                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">Cột mốc (${p.mDone}/${p.mTotal})</h4>
+                <div class="space-y-2 mb-3">
+                    ${(g.milestones || []).map(m => {
+                        const msTasks = linkedTasks.filter(t => t.milestoneId === m.id).length;
+                        return `
+                            <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                                <button onclick="toggleGoalMilestone('${g.id}', '${m.id}')" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${m.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600'}">
+                                    ${m.done ? ICONS.check : ''}
+                                </button>
+                                <span class="flex-1 text-sm ${m.done ? 'line-through text-slate-400' : ''}">${escapeHtml(m.title)}</span>
+                                <span class="text-[11px] text-slate-400">${msTasks} việc</span>
+                                <button onclick="deleteGoalMilestone('${g.id}', '${m.id}')" class="p-1 text-slate-400 hover:text-rose-500" title="Xoá cột mốc">${ICONS.trash}</button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                <div class="flex gap-2">
+                    <input id="gd-new-ms" placeholder="Thêm cột mốc mới..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+                    <button onclick="addGoalMilestone('${g.id}')" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold">Thêm</button>
+                </div>
+            </div>
+
+            <!-- Công việc liên kết -->
+            <div>
+                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">Công việc liên kết (${p.tDone}/${p.tTotal})</h4>
+                <div class="space-y-2 mb-3">
+                    ${linkedTasks.length === 0 ? `<p class="text-xs text-slate-400">Chưa có công việc nào gắn với mục tiêu này.</p>` : linkedTasks.map(t => `
+                        <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                            <button onclick="toggleTaskDone('${t.id}')" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${t.status==='done' ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600'}">
+                                ${t.status==='done' ? ICONS.check : ''}
+                            </button>
+                            <span class="flex-1 text-sm truncate ${t.status==='done' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</span>
+                            <select onchange="setTaskMilestone('${t.id}', this.value)" class="hidden sm:block text-[11px] px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 max-w-[140px]">
+                                <option value="">Cột mốc: Không</option>
+                                ${(g.milestones || []).map(m => `<option value="${m.id}" ${t.milestoneId===m.id?'selected':''}>${escapeHtml(m.title)}</option>`).join('')}
+                            </select>
+                            <button onclick="unlinkTaskFromGoal('${t.id}', '${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500" title="Gỡ liên kết">${ICONS.unlink}</button>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="flex gap-1.5">
+                        <input id="gd-new-task" placeholder="+ Thêm việc cho mục tiêu này..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none">
+                        <button onclick="quickAddTaskToGoal('${g.id}')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Thêm</button>
+                    </div>
+                    <select onchange="if(this.value){ linkExistingTaskToGoal(this.value, '${g.id}'); }" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option value="">+ Gắn việc có sẵn...</option>
+                        ${unlinkedTasks.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('')}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Thói quen liên kết -->
+            <div>
+                <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">Thói quen liên kết (${linkedHabits.length})</h4>
+                <div class="space-y-2 mb-3">
+                    ${linkedHabits.length === 0 ? `<p class="text-xs text-slate-400">Chưa có thói quen nào liên kết.</p>` : linkedHabits.map(h => {
+                        const checked = !!h.checkins?.[today];
+                        const st = getHabitStreaks(h).current;
+                        return `
+                            <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-slate-700/60">
+                                <button onclick="toggleHabitCheckin('${h.id}', '${today}', '${g.id}')" class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${checked ? 'text-white border-transparent' : 'border-slate-300 dark:border-slate-600'}" style="${checked ? `background-color:${h.color}` : ''}">
+                                    ${checked ? ICONS.check : ''}
+                                </button>
+                                <span class="flex-1 text-sm">${escapeHtml(h.title)}</span>
+                                <span class="text-xs font-semibold text-amber-500">Chuỗi ${st} ngày</span>
+                                <button onclick="unlinkHabitFromGoal('${h.id}', '${g.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500" title="Gỡ liên kết">${ICONS.unlink}</button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                ${unlinkedHabits.length ? `
+                    <select onchange="if(this.value){ linkExistingHabitToGoal(this.value, '${g.id}'); }" class="w-full sm:w-auto px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option value="">+ Gắn thói quen có sẵn...</option>
+                        ${unlinkedHabits.map(h => `<option value="${h.id}">${escapeHtml(h.title)}</option>`).join('')}
+                    </select>
+                ` : ''}
+            </div>
+        </div>
+    `, 'max-w-2xl');
+}
+
+function changeGoalProgressMode(goalId, mode) {
+    const g = getGoalById(goalId);
+    if (!g) return;
+    g.progressMode = mode;
+    saveState();
+    showToast(`Đã đổi chế độ tính % sang "${getModeLabel(mode)}"`, 'info');
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function addGoalMilestone(goalId) {
+    const input = document.getElementById('gd-new-ms');
+    const title = input.value.trim();
+    if (!title) return;
+    const g = getGoalById(goalId);
+    if (!g) return;
+    if (!g.milestones) g.milestones = [];
+    g.milestones.push({ id: uid('m'), title, done: false });
+    saveState();
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function toggleGoalMilestone(goalId, mId) {
+    const g = getGoalById(goalId);
+    const m = getMilestoneById(g, mId);
+    if (!m) return;
+    m.done = !m.done;
+    saveState();
+    const { pct } = getGoalProgress(g);
+    showToast(`Cập nhật cột mốc! Mục tiêu "${g.title}" hiện ở ${pct}%`);
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function deleteGoalMilestone(goalId, mId) {
+    const g = getGoalById(goalId);
+    if (!g) return;
+    g.milestones = (g.milestones || []).filter(m => m.id !== mId);
+    state.tasks.forEach(t => { if (t.milestoneId === mId) t.milestoneId = null; });
+    saveState();
+    showToast('Đã xoá cột mốc và gỡ khỏi các công việc liên quan', 'info');
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function setTaskMilestone(taskId, msId) {
+    const t = state.tasks.find(x => x.id === taskId);
+    if (!t) return;
+    t.milestoneId = msId || null;
+    saveState();
+    showToast('Đã cập nhật cột mốc cho công việc', 'info');
+}
+
+function quickAddTaskToGoal(goalId) {
+    const input = document.getElementById('gd-new-task');
+    const title = input.value.trim();
+    if (!title) return;
+    state.tasks.unshift({
+        id: uid('t'), title, note: '', status: 'todo', priority: 'medium',
+        dueDate: toDateStr(), goalId, milestoneId: null, tag: '', createdAt: toDateStr()
+    });
+    saveState();
+    showToast('Đã thêm việc vào mục tiêu');
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function linkExistingTaskToGoal(taskId, goalId) {
+    const t = state.tasks.find(x => x.id === taskId);
+    if (!t) return;
+    t.goalId = goalId;
+    t.milestoneId = null;
+    saveState();
+    showToast(`Đã gắn "${t.title}" vào mục tiêu`);
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function unlinkTaskFromGoal(taskId, goalId) {
+    const t = state.tasks.find(x => x.id === taskId);
+    if (!t) return;
+    t.goalId = null;
+    t.milestoneId = null;
+    saveState();
+    showToast('Đã gỡ liên kết công việc', 'info');
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function linkExistingHabitToGoal(habitId, goalId) {
+    const h = state.habits.find(x => x.id === habitId);
+    if (!h) return;
+    h.goalId = goalId;
+    saveState();
+    showToast(`Đã gắn thói quen "${h.title}"`);
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+function unlinkHabitFromGoal(habitId, goalId) {
+    const h = state.habits.find(x => x.id === habitId);
+    if (!h) return;
+    h.goalId = null;
+    saveState();
+    showToast('Đã gỡ liên kết thói quen', 'info');
+    renderCurrentView();
+    openGoalDetailModal(goalId);
+}
+
+// =============================================================================
+// 12. TAB 4: HABITS (THÓI QUEN)
+// =============================================================================
+function viewHabits() {
+    const days = getLast7Days();
+    return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Thói quen hằng ngày</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Ma trận check-in 7 ngày gần nhất, tự động tính chuỗi và liên kết với mục tiêu.</p>
+            </div>
+            <button onclick="openHabitModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                ${ICONS.plus} Thêm thói quen
+            </button>
+        </div>
+
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full min-w-[700px] text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <th class="py-4 px-5">Thói quen & Mục tiêu</th>
+                        ${days.map(d => `<th class="py-4 px-2 text-center"><div>${d.label}</div><div class="text-[10px] mt-0.5">${d.dayNum}</div></th>`).join('')}
+                        <th class="py-4 px-3 text-center">Hiện tại</th>
+                        <th class="py-4 px-3 text-center">Cao nhất</th>
+                        <th class="py-4 px-3 text-center">7 ngày</th>
+                        <th class="py-4 px-4 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${state.habits.length === 0 ? `<tr><td colspan="12" class="py-10 text-center text-slate-400 text-sm">Chưa có thói quen nào.</td></tr>` :
+                      state.habits.map(h => {
+                        const st = getHabitStreaks(h);
+                        const done7 = days.filter(d => h.checkins?.[d.dateStr]).length;
+                        const pct7 = Math.round((done7 / 7) * 100);
+                        return `
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="py-3.5 px-5">
+                                    <div class="font-semibold text-sm text-slate-900 dark:text-white">${escapeHtml(h.title)}</div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                        <span class="text-[11px] text-slate-400">${escapeHtml(h.frequency)}</span>
+                                        ${goalBadgeHtml(h.goalId, true)}
+                                    </div>
+                                </td>
+                                ${days.map(d => {
+                                    const checked = !!h.checkins?.[d.dateStr];
+                                    return `
+                                        <td class="py-3.5 px-2 text-center">
+                                            <button onclick="toggleHabitCheckin('${h.id}', '${d.dateStr}')" class="w-8 h-8 rounded-xl mx-auto flex items-center justify-center transition-all ${checked ? 'text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-transparent hover:bg-slate-200 dark:hover:bg-slate-700'}" style="${checked ? `background-color:${h.color}` : ''}">${ICONS.check}</button>
+                                        </td>
+                                    `;
+                                }).join('')}
+                                <td class="py-3.5 px-3 text-center text-xs font-bold text-amber-500">${st.current} ngày</td>
+                                <td class="py-3.5 px-3 text-center text-xs font-semibold text-slate-500">${st.best} ngày</td>
+                                <td class="py-3.5 px-3 text-center text-xs font-bold">${pct7}%</td>
+                                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                    <button onclick="openHabitModal('${h.id}')" class="p-1.5 text-slate-400 hover:text-indigo-500">${ICONS.edit}</button>
+                                    <button onclick="confirmDeleteHabit('${h.id}')" class="p-1.5 text-slate-400 hover:text-rose-500">${ICONS.trash}</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+function toggleHabitCheckin(habitId, dateStr, refreshGoalModalId = null) {
+    const h = state.habits.find(x => x.id === habitId);
+    if (!h) return;
+    if (!h.checkins) h.checkins = {};
+    h.checkins[dateStr] = !h.checkins[dateStr];
+    if (!h.checkins[dateStr]) delete h.checkins[dateStr];
+    saveState();
+    renderCurrentView();
+    if (refreshGoalModalId) openGoalDetailModal(refreshGoalModalId);
+}
+
+function openHabitModal(id = null) {
+    const h = id ? state.habits.find(x => x.id === id) : { title: '', frequency: 'Hằng ngày', color: '#4F46E5', goalId: '' };
+    openModal(`
+        <div class="p-6">
+            <h3 class="text-lg font-bold mb-4">${id ? 'Sửa thói quen' : 'Thêm thói quen mới'}</h3>
+            <form onsubmit="saveHabitForm(event, '${id || ''}')" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Tên thói quen *</label>
+                    <input required id="hf-title" value="${escapeHtml(h.title)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Tần suất</label>
+                        <input id="hf-freq" value="${escapeHtml(h.frequency)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Màu sắc</label>
+                        <input type="color" id="hf-color" value="${h.color || '#4F46E5'}" class="w-full h-[42px] p-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Mục tiêu liên kết</label>
+                    <select id="hf-goal" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                        <option value="">-- Không gắn mục tiêu --</option>
+                        ${state.goals.map(g => `<option value="${g.id}" ${h.goalId===g.id?'selected':''}>${escapeHtml(g.title)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500">Huỷ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function saveHabitForm(e, id) {
+    e.preventDefault();
+    const payload = {
+        title: document.getElementById('hf-title').value.trim(),
+        frequency: document.getElementById('hf-freq').value.trim() || 'Hằng ngày',
+        color: document.getElementById('hf-color').value,
+        goalId: document.getElementById('hf-goal').value || null
+    };
+    if (id) {
+        const idx = state.habits.findIndex(x => x.id === id);
+        if (idx > -1) state.habits[idx] = { ...state.habits[idx], ...payload };
+        showToast('Đã cập nhật thói quen');
+    } else {
+        state.habits.push({ id: uid('h'), ...payload, checkins: {} });
+        showToast('Đã thêm thói quen mới');
+    }
+    saveState();
+    closeModal();
+    renderCurrentView();
+}
+
+function confirmDeleteHabit(id) {
+    const h = state.habits.find(x => x.id === id);
+    if (!h) return;
+    openConfirm({
+        title: 'Xoá thói quen?',
+        message: `Xoá thói quen "${h.title}" cùng lịch sử check-in?`,
+        onConfirm: () => {
+            state.habits = state.habits.filter(x => x.id !== id);
+            saveState();
+            showToast('Đã xoá thói quen', 'info');
+            renderCurrentView();
+        }
+    });
+}
+
+// =============================================================================
+// 13. TAB 5: FINANCE (TÀI CHÍNH + BIỂU ĐỒ SVG THUẦN)
+// =============================================================================
+function svgBarChart(income, expense, saving) {
+    const max = Math.max(income, expense, saving, 1);
+    const items = [
+        { label: 'Thu nhập', val: income, color: '#10B981' },
+        { label: 'Chi tiêu', val: expense, color: '#F43F5E' },
+        { label: 'Tích luỹ', val: saving, color: '#4F46E5' }
+    ];
+    return `
+        <svg viewBox="0 0 360 190" class="w-full h-48">
+            <line x1="20" y1="150" x2="340" y2="150" stroke="currentColor" stroke-opacity="0.15" stroke-width="1"/>
+            ${items.map((it, idx) => {
+                const h = Math.max(4, Math.round((it.val / max) * 120));
+                const x = 55 + idx * 100;
+                const y = 150 - h;
+                return `
+                    <rect x="${x}" y="${y}" width="50" height="${h}" rx="8" fill="${it.color}" opacity="0.9"/>
+                    <text x="${x + 25}" y="${y - 6}" text-anchor="middle" class="fill-slate-600 dark:fill-slate-300 text-[10px] font-bold">${Math.round(it.val/1000000*10)/10}tr</text>
+                    <text x="${x + 25}" y="170" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400 text-[11px] font-medium">${it.label}</text>
+                `;
+            }).join('')}
+        </svg>
+    `;
+}
+
+function svgDonutChart(catTotals) {
+    const entries = Object.entries(catTotals).filter(([, v]) => v > 0);
+    const total = entries.reduce((s, [, v]) => s + v, 0);
+    if (total === 0) {
+        return `<div class="h-48 flex items-center justify-center text-xs text-slate-400">Chưa có chi tiêu trong tháng.</div>`;
+    }
+    const palette = ['#4F46E5', '#F43F5E', '#F59E0B', '#10B981', '#0EA5E9', '#8B5CF6', '#64748B'];
+    const r = 56, c = 2 * Math.PI * r;
+    let offset = 0;
+
+    const slices = entries.map(([cat, val], idx) => {
+        const frac = val / total;
+        const dash = frac * c;
+        const color = palette[idx % palette.length];
+        const seg = `<circle cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="24" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 80 80)"/>`;
+        offset += dash;
+        return { seg, cat, val, color, pct: Math.round(frac * 100) };
+    });
+
+    return `
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+            <svg viewBox="0 0 160 160" class="w-40 h-40 shrink-0">${slices.map(s => s.seg).join('')}</svg>
+            <div class="flex-1 w-full space-y-1.5 text-xs">
+                ${slices.map(s => `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-2 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${s.color}"></span>${escapeHtml(s.cat)}</span>
+                        <span class="font-semibold whitespace-nowrap">${s.pct}% · ${formatVND(s.val)}</span>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function viewFinance() {
+    const { income, expense, saving, balance, txs } = getMonthFinanceSummary();
+    const catTotals = {};
+    txs.filter(t => t.type === 'expense').forEach(t => {
+        catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount);
+    });
+    const sortedTxs = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date));
+
+    return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Tài chính cá nhân</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Theo dõi thu chi, tiết kiệm gắn mục tiêu và hạn mức ngân sách tháng.</p>
+            </div>
+            <button onclick="openTxModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                ${ICONS.plus} Thêm giao dịch
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 mb-1">Thu nhập tháng</p>
+                <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400">+${formatVND(income)}</p>
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 mb-1">Chi tiêu tháng</p>
+                <p class="text-xl font-bold text-rose-500">-${formatVND(expense)}</p>
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 mb-1">Tích luỹ mục tiêu</p>
+                <p class="text-xl font-bold text-indigo-600 dark:text-indigo-400">${formatVND(saving)}</p>
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <p class="text-xs font-semibold text-slate-400 mb-1">Còn lại tháng</p>
+                <p class="text-xl font-bold ${balance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-500'}">${formatVND(balance)}</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-sm mb-3">So sánh Thu · Chi · Tích luỹ</h3>
+                ${svgBarChart(income, expense, saving)}
+            </div>
+            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-sm mb-3">Cơ cấu chi tiêu tháng</h3>
+                ${svgDonutChart(catTotals)}
+            </div>
+        </div>
+
+        <!-- Ngân sách theo danh mục -->
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm mb-6">
+            <h3 class="font-bold text-sm mb-4">Hạn mức ngân sách tháng</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${Object.entries(state.budgets || {}).map(([cat, limit]) => {
+                    const spent = catTotals[cat] || 0;
+                    const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+                    const bar = pct >= 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500');
+                    return `
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
+                            <div class="flex justify-between text-xs font-semibold mb-1.5">
+                                <span>${escapeHtml(cat)}</span>
+                                <span class="${pct>=100?'text-rose-500':(pct>=80?'text-amber-500':'')}">${pct}%</span>
+                            </div>
+                            <div class="h-2 w-full bg-slate-200/70 dark:bg-slate-700 rounded-full overflow-hidden mb-1.5">
+                                <div class="h-full ${bar} rounded-full" style="width:${Math.min(100, pct)}%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400">${formatVND(spent)} / ${formatVND(limit)}</p>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+
+        <!-- Lịch sử giao dịch -->
+        <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full min-w-[640px] text-left border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-slate-100 dark:border-slate-800 text-xs font-semibold uppercase text-slate-400">
+                        <th class="py-3.5 px-4">Ngày</th>
+                        <th class="py-3.5 px-4">Danh mục</th>
+                        <th class="py-3.5 px-4">Ghi chú & Liên kết</th>
+                        <th class="py-3.5 px-4 text-right">Số tiền</th>
+                        <th class="py-3.5 px-4 text-right">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    ${sortedTxs.length === 0 ? `<tr><td colspan="5" class="py-8 text-center text-slate-400">Chưa có giao dịch nào.</td></tr>` :
+                      sortedTxs.map(tx => {
+                        const cls = tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : (tx.type === 'saving' ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-500');
+                        const sign = tx.type === 'income' ? '+' : (tx.type === 'saving' ? '⇄ ' : '-');
+                        return `
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${formatDateVN(tx.date)}</td>
+                                <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800">${escapeHtml(tx.category)}</span></td>
+                                <td class="py-3 px-4">
+                                    <div>${escapeHtml(tx.note || '—')}</div>
+                                    ${tx.goalId ? `<div class="mt-1">${goalBadgeHtml(tx.goalId, true)}</div>` : ''}
+                                </td>
+                                <td class="py-3 px-4 text-right font-bold whitespace-nowrap ${cls}">${sign}${formatVND(tx.amount)}</td>
+                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                    <button onclick="openTxModal('${tx.id}')" class="p-1.5 text-slate-400 hover:text-indigo-500">${ICONS.edit}</button>
+                                    <button onclick="confirmDeleteTx('${tx.id}')" class="p-1.5 text-slate-400 hover:text-rose-500">${ICONS.trash}</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+function openTxModal(id = null) {
+    const tx = id ? state.transactions.find(t => t.id === id) : { type: 'expense', amount: '', category: 'Ăn uống', date: toDateStr(), note: '', goalId: '' };
+    const cats = tx.type === 'income' ? INCOME_CATEGORIES : (tx.type === 'saving' ? SAVING_CATEGORIES : EXPENSE_CATEGORIES);
+    openModal(`
+        <div class="p-6">
+            <h3 class="text-lg font-bold mb-4">${id ? 'Sửa giao dịch' : 'Thêm giao dịch mới'}</h3>
+            <form onsubmit="saveTxForm(event, '${id || ''}')" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Loại</label>
+                        <select id="txf-type" onchange="syncTxCategories()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            <option value="expense" ${tx.type==='expense'?'selected':''}>Chi tiêu</option>
+                            <option value="income" ${tx.type==='income'?'selected':''}>Thu nhập</option>
+                            <option value="saving" ${tx.type==='saving'?'selected':''}>Tiết kiệm mục tiêu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Số tiền (VNĐ) *</label>
+                        <input required type="number" min="1" id="txf-amount" value="${tx.amount}" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Danh mục</label>
+                        <select id="txf-cat" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                            ${cats.map(c => `<option ${tx.category===c?'selected':''}>${c}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Ngày</label>
+                        <input type="date" id="txf-date" value="${tx.date}" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Mục tiêu liên kết (tuỳ chọn)</label>
+                    <select id="txf-goal" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                        <option value="">-- Không gắn mục tiêu --</option>
+                        ${state.goals.map(g => `<option value="${g.id}" ${tx.goalId===g.id?'selected':''}>${escapeHtml(g.title)}</option>`).join('')}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Ghi chú</label>
+                    <input id="txf-note" value="${escapeHtml(tx.note)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500">Huỷ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu giao dịch</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function syncTxCategories() {
+    const t = document.getElementById('txf-type').value;
+    const list = t === 'income' ? INCOME_CATEGORIES : (t === 'saving' ? SAVING_CATEGORIES : EXPENSE_CATEGORIES);
+    document.getElementById('txf-cat').innerHTML = list.map(c => `<option>${c}</option>`).join('');
+}
+
+function saveTxForm(e, id) {
+    e.preventDefault();
+    const payload = {
+        type: document.getElementById('txf-type').value,
+        amount: Number(document.getElementById('txf-amount').value),
+        category: document.getElementById('txf-cat').value,
+        date: document.getElementById('txf-date').value,
+        goalId: document.getElementById('txf-goal').value || null,
+        note: document.getElementById('txf-note').value.trim()
+    };
+    if (id) {
+        const idx = state.transactions.findIndex(x => x.id === id);
+        if (idx > -1) state.transactions[idx] = { ...state.transactions[idx], ...payload };
+        showToast('Đã cập nhật giao dịch');
+    } else {
+        state.transactions.unshift({ id: uid('tx'), ...payload });
+        showToast('Đã thêm giao dịch mới');
+    }
+    saveState();
+    closeModal();
+    renderCurrentView();
+}
+
+function confirmDeleteTx(id) {
+    openConfirm({
+        title: 'Xoá giao dịch?',
+        message: 'Giao dịch này sẽ bị xoá vĩnh viễn khỏi lịch sử tài chính.',
+        onConfirm: () => {
+            state.transactions = state.transactions.filter(x => x.id !== id);
+            saveState();
+            showToast('Đã xoá giao dịch', 'info');
+            renderCurrentView();
+        }
+    });
+}
+
+// =============================================================================
+// 14. TAB 6: JOURNAL & NOTES (NHẬT KÝ & GHI CHÚ)
+// =============================================================================
+function viewNotes() {
+    const s = noteFilters.search.trim().toLowerCase();
+    const list = [...state.notes]
+        .filter(n => (!s || n.title.toLowerCase().includes(s) || n.content.toLowerCase().includes(s)) &&
+                     (noteFilters.category === 'all' || n.category === noteFilters.category))
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.date.localeCompare(a.date));
+
+    return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Nhật ký & Ghi chú</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Lưu giữ cảm xúc, bài học và ý tưởng gắn liền với các mục tiêu.</p>
+            </div>
+            <button onclick="openNoteModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+                ${ICONS.plus} Ghi chú mới
+            </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 mb-6">
+            <div class="relative flex-1">
+                <span class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">${ICONS.search}</span>
+                <input type="text" placeholder="Tìm ghi chú..." value="${escapeHtml(noteFilters.search)}" oninput="noteFilters.search=this.value; renderCurrentView();"
+                    class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-sm">
+            </div>
+            <select onchange="noteFilters.category=this.value; renderCurrentView();" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-sm">
+                <option value="all" ${noteFilters.category==='all'?'selected':''}>Tất cả phân loại</option>
+                <option ${noteFilters.category==='Nhật ký'?'selected':''}>Nhật ký</option>
+                <option ${noteFilters.category==='Ghi chú'?'selected':''}>Ghi chú</option>
+                <option ${noteFilters.category==='Ý tưởng'?'selected':''}>Ý tưởng</option>
+            </select>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${list.length === 0 ? `<div class="md:col-span-3 bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 rounded-2xl p-10 text-center text-slate-400 text-sm">Chưa có ghi chú nào phù hợp.</div>` :
+              list.map(n => {
+                const mood = MOODS.find(m => m.val === n.mood) || MOODS[1];
+                return `
+                    <div class="bg-white dark:bg-[#1E293B] border ${n.pinned ? 'border-amber-300 dark:border-amber-600/60' : 'border-slate-200/80 dark:border-slate-700/60'} rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${mood.emoji} ${escapeHtml(n.category)}</span>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="togglePinNote('${n.id}')" class="p-1 rounded-lg ${n.pinned ? 'text-amber-500' : 'text-slate-400 hover:text-amber-500'}" title="Ghim">${ICONS.pin}</button>
+                                    <button onclick="openNoteModal('${n.id}')" class="p-1 rounded-lg text-slate-400 hover:text-indigo-500">${ICONS.edit}</button>
+                                    <button onclick="confirmDeleteNote('${n.id}')" class="p-1 rounded-lg text-slate-400 hover:text-rose-500">${ICONS.trash}</button>
+                                </div>
+                            </div>
+                            <h4 class="font-bold text-slate-900 dark:text-white mb-2">${escapeHtml(n.title)}</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${escapeHtml(n.content)}</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] text-slate-400">${formatDateVN(n.date)}</span>
+                            ${goalBadgeHtml(n.goalId, true)}
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function togglePinNote(id) {
+    const n = state.notes.find(x => x.id === id);
+    if (n) n.pinned = !n.pinned;
+    saveState();
+    renderCurrentView();
+}
+
+function openNoteModal(id = null) {
+    const n = id ? state.notes.find(x => x.id === id) : { title: '', content: '', category: 'Nhật ký', mood: 'happy', date: toDateStr(), goalId: '', pinned: false };
+    openModal(`
+        <div class="p-6">
+            <h3 class="text-lg font-bold mb-4">${id ? 'Sửa ghi chú' : 'Ghi chú mới'}</h3>
+            <form onsubmit="saveNoteForm(event, '${id || ''}')" class="space-y-4">
+                <input required id="nf-title" value="${escapeHtml(n.title)}" placeholder="Tiêu đề..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                <div class="grid grid-cols-3 gap-2">
+                    <select id="nf-cat" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option ${n.category==='Nhật ký'?'selected':''}>Nhật ký</option>
+                        <option ${n.category==='Ghi chú'?'selected':''}>Ghi chú</option>
+                        <option ${n.category==='Ý tưởng'?'selected':''}>Ý tưởng</option>
+                    </select>
+                    <select id="nf-mood" class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        ${MOODS.map(m => `<option value="${m.val}" ${n.mood===m.val?'selected':''}>${m.emoji} ${m.label}</option>`).join('')}
+                    </select>
+                    <input type="date" id="nf-date" value="${n.date}" class="px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                </div>
+                <select id="nf-goal" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    <option value="">-- Không gắn mục tiêu --</option>
+                    ${state.goals.map(g => `<option value="${g.id}" ${n.goalId===g.id?'selected':''}>${escapeHtml(g.title)}</option>`).join('')}
+                </select>
+                <textarea required id="nf-content" rows="5" placeholder="Viết nội dung..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">${escapeHtml(n.content)}</textarea>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500">Huỷ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function saveNoteForm(e, id) {
+    e.preventDefault();
+    const payload = {
+        title: document.getElementById('nf-title').value.trim(),
+        category: document.getElementById('nf-cat').value,
+        mood: document.getElementById('nf-mood').value,
+        date: document.getElementById('nf-date').value,
+        goalId: document.getElementById('nf-goal').value || null,
+        content: document.getElementById('nf-content').value.trim()
+    };
+    if (id) {
+        const idx = state.notes.findIndex(x => x.id === id);
+        if (idx > -1) state.notes[idx] = { ...state.notes[idx], ...payload };
+        showToast('Đã cập nhật ghi chú');
+    } else {
+        state.notes.unshift({ id: uid('n'), pinned: false, ...payload });
+        showToast('Đã thêm ghi chú mới');
+    }
+    saveState();
+    closeModal();
+    renderCurrentView();
+}
+
+function confirmDeleteNote(id) {
+    openConfirm({
+        title: 'Xoá ghi chú?',
+        message: 'Ghi chú này sẽ bị xoá vĩnh viễn.',
+        onConfirm: () => {
+            state.notes = state.notes.filter(x => x.id !== id);
+            saveState();
+            showToast('Đã xoá ghi chú', 'info');
+            renderCurrentView();
+        }
+    });
+}
+
+// =============================================================================
+// 15. TAB 7: FOCUS (POMODORO) & CALENDAR (LỊCH THÁNG)
+// =============================================================================
+function formatPomo(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+function viewFocus() {
+    const total = pomoDurations[pomoMode] * 60;
+    const r = 84, c = 2 * Math.PI * r;
+    const offset = c * (1 - pomoTimeLeft / total);
+    const activeTask = state.tasks.find(t => t.id === pomoSelectedTaskId);
+    const today = toDateStr();
+    const todayMins = state.focusSessions.filter(f => f.date === today).reduce((s, f) => s + Number(f.minutes || 0), 0);
+
+    // Calendar build
+    const first = new Date(calYear, calMonth, 1);
+    const last = new Date(calYear, calMonth + 1, 0);
+    const startCol = first.getDay() === 0 ? 6 : first.getDay() - 1;
+    let cells = '';
+    for (let i = 0; i < startCol; i++) cells += `<div class="h-12"></div>`;
+    for (let d = 1; d <= last.getDate(); d++) {
+        const ds = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dTasks = state.tasks.filter(t => t.dueDate === ds);
+        const dGoals = state.goals.filter(g => g.deadline === ds);
+        const hasNote = state.notes.some(n => n.date === ds);
+        const isSel = ds === selectedCalDate;
+        const isToday = ds === today;
+        cells += `
+            <button onclick="selectedCalDate='${ds}'; renderCurrentView();" class="h-12 rounded-xl flex flex-col items-center justify-center transition-all ${
+                isSel ? 'bg-indigo-600 text-white font-bold shadow-sm' :
+                isToday ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-bold' :
+                'hover:bg-slate-100 dark:hover:bg-slate-800'
+            }">
+                <span class="text-sm leading-none">${d}</span>
+                <div class="flex items-center gap-0.5 mt-1">
+                    ${dTasks.slice(0, 3).map(t => {
+                        const g = getGoalById(t.goalId);
+                        return `<span class="w-1.5 h-1.5 rounded-full" style="background-color:${isSel ? '#fff' : (g ? g.color : '#64748B')}"></span>`;
+                    }).join('')}
+                    ${dGoals.length ? `<span class="text-[9px] leading-none ${isSel ? 'text-amber-200' : 'text-amber-500'}">⚑</span>` : ''}
+                    ${hasNote ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-emerald-200' : 'bg-emerald-500'}"></span>` : ''}
+                </div>
+            </button>
+        `;
+    }
+
+    const selTasks = state.tasks.filter(t => t.dueDate === selectedCalDate);
+    const selGoals = state.goals.filter(g => g.deadline === selectedCalDate);
+    const selNotes = state.notes.filter(n => n.date === selectedCalDate);
+
+    return `
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Tập trung & Lịch tháng</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Gắn trực tiếp phiên Pomodoro vào công việc & xem lịch hạn chót theo màu mục tiêu.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Pomodoro -->
+            <div class="lg:col-span-5 bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-6 shadow-sm flex flex-col items-center">
+                <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-5 w-full">
+                    <button onclick="setPomoMode('focus')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold ${pomoMode==='focus'?'bg-white dark:bg-[#1E293B] text-indigo-600 shadow-sm':'text-slate-500'}">Tập trung</button>
+                    <button onclick="setPomoMode('short')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold ${pomoMode==='short'?'bg-white dark:bg-[#1E293B] text-emerald-600 shadow-sm':'text-slate-500'}">Nghỉ ngắn</button>
+                    <button onclick="setPomoMode('long')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold ${pomoMode==='long'?'bg-white dark:bg-[#1E293B] text-amber-600 shadow-sm':'text-slate-500'}">Nghỉ dài</button>
+                </div>
+
+                <div class="relative w-52 h-52 flex items-center justify-center mb-5">
+                    <svg class="w-52 h-52" viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="${r}" stroke="currentColor" stroke-width="10" fill="none" class="text-slate-100 dark:text-slate-800"/>
+                        <circle id="pomo-circle" cx="100" cy="100" r="${r}" stroke="${pomoMode==='focus'?'#4F46E5':(pomoMode==='short'?'#10B981':'#F59E0B')}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}" class="pomo-ring"/>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span id="pomo-time" class="text-4xl font-extrabold tabular-nums">${formatPomo(pomoTimeLeft)}</span>
+                        <span class="text-xs text-slate-400 mt-1">${todayMins} phút hôm nay</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5 mb-5">
+                    <button onclick="togglePomo()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm">
+                        ${pomoRunning ? ICONS.pause : ICONS.play} ${pomoRunning ? 'Tạm dừng' : 'Bắt đầu'}
+                    </button>
+                    <button onclick="resetPomo()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Đặt lại</button>
+                </div>
+
+                <div class="w-full pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                    <label class="block text-xs font-semibold text-slate-500">Chọn công việc để tập trung</label>
+                    <select onchange="pomoSelectedTaskId=this.value; renderCurrentView();" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                        <option value="">-- Không chọn công việc --</option>
+                        ${state.tasks.filter(t => t.status !== 'done').map(t => `<option value="${t.id}" ${pomoSelectedTaskId===t.id?'selected':''}>${escapeHtml(t.title)}</option>`).join('')}
+                    </select>
+                    ${activeTask ? `
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold truncate">${escapeHtml(activeTask.title)}</p>
+                                <div class="mt-1">${goalBadgeHtml(activeTask.goalId, true)}</div>
+                            </div>
+                            <button onclick="toggleTaskDone('${activeTask.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0">Đánh dấu xong</button>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="lg:col-span-7 bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-900 dark:text-white">Tháng ${calMonth + 1}, ${calYear}</h3>
+                    <div class="flex gap-1">
+                        <button onclick="changeCal(-1)" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.chevLeft}</button>
+                        <button onclick="changeCal(1)" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.chevRight}</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-400 mb-2">
+                    <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+                </div>
+                <div class="grid grid-cols-7 gap-1 mb-5">${cells}</div>
+
+                <div class="border-t border-slate-100 dark:border-slate-800 pt-4">
+                    <h4 class="text-sm font-bold mb-3">Chi tiết ngày ${formatDateVN(selectedCalDate)}</h4>
+                    <div class="space-y-2">
+                        ${selTasks.map(t => `
+                            <div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
+                                <button onclick="toggleTaskDone('${t.id}')" class="w-4.5 h-4.5 rounded border flex items-center justify-center shrink-0 ${t.status==='done'?'bg-emerald-500 border-emerald-500 text-white':'border-slate-300 dark:border-slate-600'}">${t.status==='done'?ICONS.check:''}</button>
+                                <span class="text-xs font-semibold flex-1 truncate ${t.status==='done'?'line-through text-slate-400':''}">${escapeHtml(t.title)}</span>
+                                ${goalBadgeHtml(t.goalId, true)}
+                            </div>
+                        `).join('')}
+                        ${selGoals.map(g => `
+                            <button onclick="openGoalDetailModal('${g.id}')" class="w-full text-left p-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-2">
+                                ${ICONS.flag} Hạn chót mục tiêu: ${escapeHtml(g.title)}
+                            </button>
+                        `).join('')}
+                        ${selNotes.map(n => `
+                            <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-900/20 text-xs text-emerald-700 dark:text-emerald-300">
+                                Nhật ký/Ghi chú: <strong>${escapeHtml(n.title)}</strong>
+                            </div>
+                        `).join('')}
+                        ${(!selTasks.length && !selGoals.length && !selNotes.length) ? `<p class="text-xs text-slate-400">Không có sự kiện nào trong ngày này.</p>` : ''}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function setPomoMode(mode) {
+    clearInterval(pomoInterval);
+    pomoRunning = false;
+    pomoMode = mode;
+    pomoTimeLeft = pomoDurations[mode] * 60;
+    renderCurrentView();
+}
+
+function togglePomo() {
+    if (pomoRunning) {
+        clearInterval(pomoInterval);
+        pomoRunning = false;
+        renderCurrentView();
+        return;
+    }
+    pomoRunning = true;
+    pomoInterval = setInterval(() => {
+        pomoTimeLeft--;
+        if (pomoTimeLeft <= 0) {
+            clearInterval(pomoInterval);
+            pomoRunning = false;
+            playBell();
+            if (pomoMode === 'focus') {
+                const task = state.tasks.find(t => t.id === pomoSelectedTaskId);
+                state.focusSessions.unshift({
+                    id: uid('fs'),
+                    taskId: task ? task.id : null,
+                    goalId: task ? task.goalId : null,
+                    minutes: pomoDurations.focus,
+                    date: toDateStr()
+                });
+                saveState();
+                showToast(`Hoàn thành ${pomoDurations.focus} phút tập trung!`);
+            } else {
+                showToast('Hết giờ nghỉ! Sẵn sàng tiếp tục.', 'info');
+            }
+            pomoTimeLeft = pomoDurations[pomoMode] * 60;
+            if (activeTab === 'focus') renderCurrentView();
+        } else {
+            const tEl = document.getElementById('pomo-time');
+            const cEl = document.getElementById('pomo-circle');
+            if (tEl) tEl.textContent = formatPomo(pomoTimeLeft);
+            if (cEl) {
+                const c = 2 * Math.PI * 84;
+                cEl.style.strokeDashoffset = c * (1 - pomoTimeLeft / (pomoDurations[pomoMode] * 60));
+            }
+        }
+    }, 1000);
+    renderCurrentView();
+}
+
+function resetPomo() {
+    clearInterval(pomoInterval);
+    pomoRunning = false;
+    pomoTimeLeft = pomoDurations[pomoMode] * 60;
+    renderCurrentView();
+}
+
+function playBell() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 528;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
+        osc.stop(ctx.currentTime + 0.9);
+    } catch {}
+}
+
+function changeCal(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCurrentView();
+}
+
+// =============================================================================
+// 16. SETTINGS, BACKUP & RESTORE
+// =============================================================================
+function openSettingsModal() {
+    openModal(`
+        <div class="p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Cài đặt & Dữ liệu</h3>
+                <button onclick="closeModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.x}</button>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tên hiển thị</label>
+                <div class="flex gap-2">
+                    <input id="set-name" value="${escapeHtml(state.user?.name || '')}" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    <button onclick="saveUserName()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu</button>
+                </div>
+            </div>
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                <p class="text-xs font-semibold uppercase text-slate-400">Sao lưu JSON</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="exportJSON()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-sm font-semibold">${ICONS.download} Xuất JSON</button>
+                    <button onclick="document.getElementById('import-json-input').click()" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-semibold">${ICONS.upload} Nhập JSON</button>
+                </div>
+            </div>
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                <p class="text-xs font-semibold uppercase text-slate-400">Quản lý dữ liệu mẫu</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="restoreSample()" class="px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold">Khôi phục mẫu</button>
+                    <button onclick="clearSample()" class="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-semibold">Xoá dữ liệu (bắt đầu mới)</button>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+function saveUserName() {
+    const val = document.getElementById('set-name').value.trim();
+    if (!val) return;
+    state.user = { name: val };
+    saveState();
+    closeModal();
+    showToast('Đã cập nhật tên hiển thị');
+    renderCurrentView();
+}
+
+function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `LifeOS_v2_Backup_${toDateStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất file sao lưu JSON');
+}
+
+function handleImportJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.goals) && Array.isArray(parsed.tasks)) {
+                state = parsed;
+                saveState();
+                closeModal();
+                renderCurrentView();
+                showToast('Đã nhập dữ liệu JSON thành công!');
+            } else {
+                showToast('File JSON không đúng cấu trúc LifeOS v2', 'error');
+            }
+        } catch {
+            showToast('Không thể đọc file JSON', 'error');
+        }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+}
+
+function restoreSample() {
+    openConfirm({
+        title: 'Khôi phục dữ liệu mẫu?',
+        message: 'Dữ liệu hiện tại sẽ được thay bằng bộ dữ liệu mẫu LifeOS v2.',
+        confirmText: 'Khôi phục',
+        danger: false,
+        onConfirm: () => {
+            state = getSampleData();
+            saveState();
+            closeModal();
+            renderCurrentView();
+            showToast('Đã khôi phục dữ liệu mẫu!');
+        }
+    });
+}
+
+function clearSample() {
+    openConfirm({
+        title: 'Xoá toàn bộ dữ liệu?',
+        message: 'Tất cả mục tiêu, công việc, thói quen, tài chính và ghi chú sẽ bị xoá để bạn bắt đầu mới từ đầu.',
+        confirmText: 'Xoá toàn bộ',
+        onConfirm: () => {
+            state = {
+                user: { name: state.user?.name || 'Bạn' },
+                goals: [], tasks: [], habits: [], transactions: [],
+                budgets: { 'Ăn uống': 4000000, 'Nhà cửa': 5000000, 'Di chuyển': 1000000 },
+                notes: [], focusSessions: []
+            };
+            saveState();
+            closeModal();
+            renderCurrentView();
+            showToast('Đã xoá toàn bộ dữ liệu. Sẵn sàng bắt đầu mới!', 'info');
+        }
+    });
+}
+
+// =============================================================================
+// 17. BOOTSTRAP
+// =============================================================================
+function hydrateStaticIcons() {
+    ['sidebar-logo-icon', 'mobile-logo-icon', 'drawer-logo-icon'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = ICONS.sparkles;
+    });
+    const mm = document.getElementById('mobile-menu-icon');
+    if (mm) mm.innerHTML = ICONS.menu;
+    const dc = document.getElementById('drawer-close-icon');
+    if (dc) dc.innerHTML = ICONS.x;
+    document.querySelectorAll('.settings-icon-slot').forEach(el => el.innerHTML = ICONS.settings);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    hydrateStaticIcons();
+    initTheme();
+    updateSidebarProfile();
+    renderNav();
+    renderCurrentView();
+});
+</script>
+</body>
+</html>
