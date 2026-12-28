@@ -3,13 +3,14 @@
 // "shadow" = bản đã giao cho Firestore gần nhất. So state với shadow để biết mục nào vừa đổi.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
-    getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    getAuth, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
     collection, doc, setDoc, updateDoc, deleteDoc, deleteField, FieldPath,
     onSnapshot, getDocsFromServer, waitForPendingWrites, terminate, clearIndexedDbPersistence
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { createCalendar, CALENDAR_SCOPES } from './gcal.js';
 
 const LINK_KEY = 'lifeos_sync';
 const METAS = ['user', 'budgetSettings', 'settings'];
@@ -104,7 +105,7 @@ function diffFields(from, to, path = ['data'], out = []) {
 }
 
 // ---------- Trạng thái ----------
-let auth, db, user = null, items = null, shadow = null, stopListening = null, ready = false, leaving = false;
+let auth, db, user = null, items = null, shadow = null, stopListening = null, ready = false, leaving = false, fresh = false;
 let status = 'local', detail = '';
 
 const STATUS = {
@@ -158,6 +159,7 @@ function push() {
         setStatus(navigator.onLine ? 'saving' : 'offline');
         Promise.all(jobs).catch(fail);
     }
+    calendar.push();
 }
 
 // ---------- Nhận về ----------
@@ -171,6 +173,7 @@ function listen() {
     stopListening = onSnapshot(items, { includeMetadataChanges: true }, snap => {
         // Bản lấy từ bộ nhớ đệm có thể thiếu: không bao giờ dùng để thay dữ liệu đang có.
         if (snap.metadata.fromCache) {
+            fresh = false;
             if (!navigator.onLine) setStatus('offline');
             else if (status === 'synced') setStatus('connecting');
             return;
@@ -181,6 +184,8 @@ function listen() {
         if (!sameState(incoming, app.getState())) app.replaceState(incoming);
         saveLink();
         setStatus(snap.metadata.hasPendingWrites ? 'saving' : 'synced');
+        fresh = true;
+        calendar.resume();
     }, fail);
 }
 
@@ -231,7 +236,7 @@ async function start(u) {
 
 function stop() {
     stopListening?.();
-    stopListening = null; ready = false; user = null; items = null; shadow = null;
+    stopListening = null; ready = false; fresh = false; user = null; items = null; shadow = null;
 }
 
 async function login() {
@@ -248,6 +253,25 @@ async function login() {
         app.toast(msg, 'error');
     }
 }
+
+// Xin thêm quyền lịch cho đúng tài khoản đang đăng nhập. Trả về quyền tạm khoảng 1 giờ.
+async function requestCalendarToken() {
+    const provider = new GoogleAuthProvider();
+    CALENDAR_SCOPES.forEach(s => provider.addScope(s));
+    provider.setCustomParameters({ login_hint: user.email });
+    try {
+        const result = await reauthenticateWithPopup(auth.currentUser, provider);
+        return GoogleAuthProvider.credentialFromResult(result)?.accessToken;
+    } catch (e) {
+        if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return null;
+        throw new Error({
+            'auth/popup-blocked': 'Trình duyệt chặn cửa sổ Google. Hãy cho phép popup rồi thử lại.',
+            'auth/user-mismatch': `Hãy chọn đúng tài khoản ${user.email}.`,
+            'auth/network-request-failed': 'Không có mạng, chưa nối được lịch.'
+        }[e.code] || explain(e));
+    }
+}
+const calendar = createCalendar({ app, requestToken: requestCalendarToken, getUser: () => user, isFresh: () => fresh });
 
 async function logout() {
     const linked = ready;
@@ -267,6 +291,7 @@ async function logout() {
     await signOut(auth);
     if (linked) {
         localStorage.removeItem(LINK_KEY);
+        calendar.forget();
         app.localKeys.forEach(k => localStorage.removeItem(k));
         try { await terminate(db); await clearIndexedDbPersistence(db); } catch (e) { console.warn(e); }
     }
@@ -304,6 +329,7 @@ function choose(title, message, options, offerExport = false) {
 }
 
 function renderPanel() {
+    calendar.renderPanel();
     const el = document.getElementById('sync-panel');
     if (!el) return;
     const btn = 'w-full px-4 py-2.5 rounded-xl text-sm font-semibold';
@@ -333,7 +359,7 @@ function renderPanel() {
 }
 
 // ---------- Khởi động ----------
-window.lifeosSync = { push, renderPanel, isOn: () => ready };
+window.lifeosSync = { push, renderPanel, isOn: () => ready, calendar };
 
 if (window.LIFEOS_FIREBASE) {
     const fb = initializeApp(window.LIFEOS_FIREBASE);
