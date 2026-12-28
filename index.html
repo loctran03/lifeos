@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LifeOS — Quản Lý Cuộc Sống (v3 Cloud Sync)</title>
+    <title>LifeOS — Quản Lý Cuộc Sống (v3)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -64,8 +64,8 @@
 <!-- ================= LOADING SCREEN ================= -->
 <div id="app-loading" class="fixed inset-0 z-[100] bg-[#F8FAFC] dark:bg-[#0B1120] flex flex-col items-center justify-center p-6">
     <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-4 animate-pulse" id="loading-logo"></div>
-    <h2 class="text-lg font-bold text-slate-900 dark:text-white">LifeOS v3 Cloud</h2>
-    <p id="loading-text" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Đang khởi tạo &amp; kết nối đám mây...</p>
+    <h2 class="text-lg font-bold text-slate-900 dark:text-white">LifeOS v3</h2>
+    <p id="loading-text" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Đang mở dữ liệu...</p>
 </div>
 
 <div class="min-h-screen flex flex-col lg:flex-row">
@@ -103,7 +103,7 @@
                     <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white" id="drawer-logo-icon"></div>
                     <div>
                         <p class="font-bold text-base leading-tight">LifeOS v3</p>
-                        <p class="text-[11px] text-slate-400">Đồng bộ Firebase</p>
+                        <p class="text-[11px] text-slate-400">Quản lý cuộc sống</p>
                     </div>
                 </div>
                 <button onclick="toggleMobileDrawer(false)" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" id="drawer-close-icon"></button>
@@ -156,8 +156,8 @@
             <button onclick="switchTab('settings')" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center gap-2.5 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition-colors text-left">
                 <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden" id="sidebar-avatar">M</div>
                 <div class="sidebar-hide-text min-w-0 flex-1">
-                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" id="sidebar-username">Đang kết nối...</p>
-                    <p class="text-[10px] text-slate-400 truncate" id="sidebar-user-sub">Tài khoản đám mây</p>
+                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate" id="sidebar-username">Bạn</p>
+                    <p class="text-[10px] text-slate-400 truncate" id="sidebar-user-sub">Lưu trên máy này</p>
                 </div>
             </button>
         </div>
@@ -169,15 +169,15 @@
             <!-- Banner Fallback -->
             <div id="fallback-banner" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                    <strong class="font-bold">Chế độ cục bộ (localStorage):</strong> Không tìm thấy cấu hình Firebase (<code>__firebase_config</code>) từ môi trường. Dữ liệu đang được lưu tạm an toàn trên trình duyệt này.
+                    <strong class="font-bold">Đang chỉ lưu trên máy này.</strong> Đăng nhập Google để dùng chung dữ liệu giữa các máy.
                 </div>
-                <button onclick="switchTab('settings')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0">Cài đặt</button>
+                <button onclick="switchTab('settings')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0">Đăng nhập</button>
             </div>
 
             <!-- Banner Chặn tự nạp dữ liệu mẫu khi chưa chọn -->
             <div id="init-guard-banner" class="hidden mb-5 p-4 rounded-2xl bg-sky-50 dark:bg-sky-900/25 border border-sky-200 dark:border-sky-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs text-sky-900 dark:text-sky-200 leading-relaxed">
-                    <strong class="font-bold">Đã chặn tự nạp dữ liệu mẫu:</strong> Không tìm thấy dữ liệu trên kho lưu trữ hiện tại. Thay đổi mới sẽ chưa ghi đè lên đám mây cho đến khi bạn chọn khôi phục hoặc khởi tạo.
+                    <strong class="font-bold">Đã chặn tự nạp dữ liệu mẫu:</strong> Không tìm thấy dữ liệu trên kho lưu trữ hiện tại. Hãy đăng nhập Google trong Cài đặt nếu đã có dữ liệu ở máy khác, hoặc chọn khôi phục / khởi tạo.
                 </div>
                 <button onclick="openInitialSetupModal()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm shrink-0">Chọn khôi phục / khởi tạo</button>
             </div>
@@ -185,10 +185,9 @@
             <!-- Banner Migrate / Khôi phục dự phòng -->
             <div id="migrate-banner" class="hidden mb-5 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-900/25 border border-indigo-200 dark:border-indigo-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div id="migrate-banner-text" class="text-xs text-indigo-800 dark:text-indigo-200 leading-relaxed">
-                    <strong class="font-bold">Phát hiện dữ liệu LifeOS v2 cũ!</strong> Trình duyệt đang có dữ liệu ở <code class="px-1 py-0.5 rounded bg-white/70 dark:bg-slate-800">lifeos_v2_data</code>. Bạn có muốn chuyển lên đám mây Firebase v3 (giữ nguyên toàn bộ lịch sử)?
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                    <button id="migrate-banner-btn" onclick="migrateFromV2()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">Chuyển lên đám mây</button>
+                    <button id="migrate-banner-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm">Khôi phục ngay</button>
                     <button onclick="dismissMigrateBanner()" class="px-2.5 py-2 rounded-xl text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-800/40 text-xs font-medium">Ẩn</button>
                 </div>
             </div>
@@ -227,24 +226,9 @@
 
 <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="handleImportJSON(event)">
 
+<script src="firebase-config.js"></script>
 <script type="module">
-// =============================================================================
-// 0. FIREBASE IMPORTS
-// =============================================================================
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import {
-    getAuth,
-    signInAnonymously,
-    signInWithCustomToken,
-    signOut,
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import {
-    getFirestore,
-    doc,
-    setDoc,
-    onSnapshot
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+// Đồng bộ giữa các máy nằm ở sync.js, nối với trang này qua window.LifeOSApp
 
 // =============================================================================
 // 1. PURE SVG ICONS
@@ -291,6 +275,7 @@ const THEME_KEY = 'lifeos_cloud_theme';
 const DISMISS_MIGRATE_KEY = 'lifeos_dismiss_migrate';
 const AUTO_BACKUP_KEY = 'lifeos_v3_auto_backup';
 const BACKUP_HISTORY_KEY = 'lifeos_v3_backup_history';
+const SYNC_LINK_KEY = 'lifeos_sync'; // sync.js ghi khi máy này đã gắn với một tài khoản
 const MAX_BACKUP_SNAPSHOTS = 5;
 const AUTO_SNAPSHOT_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -309,6 +294,12 @@ const GOAL_COLORS = ['#4F46E5', '#10B981', '#0EA5E9', '#F59E0B', '#F43F5E', '#8B
 const CATEGORY_PALETTE = [
     '#4F46E5', '#10B981', '#0EA5E9', '#F59E0B', '#F43F5E',
     '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#64748B'
+];
+// Khoản để dành: không tính vào chi tiêu hay ngân sách
+const SAVING_CATEGORIES = [
+    { id: 'sv_fund', name: 'Quỹ dự phòng', color: '#4F46E5' },
+    { id: 'sv_goal', name: 'Tiết kiệm mục tiêu', color: '#4F46E5' },
+    { id: 'sv_other', name: 'Tiết kiệm khác', color: '#4F46E5' }
 ];
 const MOODS = [
     { val: 'focus', emoji: '🎯', label: 'Tập trung' },
@@ -775,10 +766,6 @@ function getSampleData() {
             { id: 'tx_m0_7', type: 'expense', categoryId: 'ec_shop', category: 'Mua sắm', amount: 950000, date: `${m0}-18`, note: 'Áo khoác & đồ dùng cá nhân' },
             { id: 'tx_m0_8', type: 'expense', categoryId: 'ec_ent', category: 'Giải trí & Học tập', amount: 720000, date: `${m0}-20`, note: 'Mua sách & xem phim cuối tuần' },
             { id: 'tx_m0_9', type: 'expense', categoryId: 'ec_health', category: 'Sức khỏe', amount: 450000, date: `${m0}-14`, note: 'Thực phẩm bổ sung & khám định kỳ' },
-            { id: 'tx_xang_20261228', type: 'expense', categoryId: 'ec_move', category: 'Di chuyển', amount: 50000, date: '2026-12-28', note: 'Đổ xăng' },
-            { id: 'tx_sang_20261228', type: 'expense', categoryId: 'ec_food', category: 'Ăn uống', amount: 20000, date: '2026-12-28', note: 'Ăn sáng' },
-            { id: 'tx_cf_20261228', type: 'expense', categoryId: 'ec_food', category: 'Ăn uống', amount: 16000, date: '2026-12-28', note: 'Cà phê' },
-            { id: 'tx_vp_20261228', type: 'expense', categoryId: 'ec_shop', category: 'Mua sắm', amount: 100000, date: '2026-12-28', note: 'Mua đồ văn phòng' },
             // 5 tháng trước để biểu đồ cột 6 tháng đẹp mắt
         ],
         notes: [
@@ -851,6 +838,18 @@ function normalizeState(raw) {
     // 4. Transactions (không bao giờ mất giao dịch cũ — tự tạo danh mục lạ nếu thiếu)
     const rawTxs = Array.isArray(raw.transactions) ? raw.transactions : [];
     const transactions = rawTxs.map(tx => {
+        if (tx.type === 'saving') {
+            const sc = SAVING_CATEGORIES.find(c => c.id === tx.categoryId || c.name === tx.category) || SAVING_CATEGORIES[2];
+            return {
+                ...tx,
+                id: tx.id || uid('tx'),
+                categoryId: sc.id,
+                category: tx.category || sc.name,
+                amount: Math.max(0, Number(tx.amount) || 0),
+                date: tx.date || toDateStr(),
+                note: String(tx.note || '').trim()
+            };
+        }
         const isIncome = tx.type === 'income';
         const txType = isIncome ? 'income' : 'expense';
         const targetList = txType === 'income' ? incomeCategories : expenseCategories;
@@ -865,7 +864,7 @@ function normalizeState(raw) {
             cat = targetList.find(c => c.name.toLowerCase() === newName.toLowerCase());
             if (!cat) {
                 cat = {
-                    id: uid(txType === 'income' ? 'ic' : 'ec'),
+                    id: tx.categoryId || uid(txType === 'income' ? 'ic' : 'ec'),
                     name: newName,
                     color: CATEGORY_PALETTE[targetList.length % CATEGORY_PALETTE.length],
                     ...(txType === 'expense' ? { defaultLimit: 0 } : {})
@@ -874,6 +873,7 @@ function normalizeState(raw) {
             }
         }
         return {
+            ...tx,
             id: tx.id || uid('tx'),
             type: txType,
             categoryId: cat.id,
@@ -922,85 +922,18 @@ function normalizeState(raw) {
     };
 }
 
-// Ghi 1 lần khoản chi 50.000 ₫ đổ xăng và 20.000 ₫ ăn sáng (28/12/2026) vào state đang mở nếu chưa tồn tại
-function ensureSeededGasExpense() {
-    if (!state || !Array.isArray(state.transactions)) return false;
-    let changed = false;
-    const gasId = 'tx_xang_20261228';
-    if (!state.transactions.some(t => t.id === gasId)) {
-        const moveCat = getExpenseCatById('ec_move') || state.expenseCategories[0] || { id: 'ec_move', name: 'Di chuyển' };
-        state.transactions.unshift({
-            id: gasId,
-            type: 'expense',
-            categoryId: moveCat.id,
-            category: moveCat.name,
-            amount: 50000,
-            date: '2026-12-28',
-            note: 'Đổ xăng'
-        });
-        changed = true;
-    }
-    const breakfastId = 'tx_sang_20261228';
-    if (!state.transactions.some(t => t.id === breakfastId)) {
-        const foodCat = getExpenseCatById('ec_food') || state.expenseCategories[0] || { id: 'ec_food', name: 'Ăn uống' };
-        state.transactions.unshift({
-            id: breakfastId,
-            type: 'expense',
-            categoryId: foodCat.id,
-            category: foodCat.name,
-            amount: 20000,
-            date: '2026-12-28',
-            note: 'Ăn sáng'
-        });
-        changed = true;
-    }
-    const coffeeId = 'tx_cf_20261228';
-    if (!state.transactions.some(t => t.id === coffeeId)) {
-        const foodCat = getExpenseCatById('ec_food') || state.expenseCategories[0] || { id: 'ec_food', name: 'Ăn uống' };
-        state.transactions.unshift({
-            id: coffeeId,
-            type: 'expense',
-            categoryId: foodCat.id,
-            category: foodCat.name,
-            amount: 16000,
-            date: '2026-12-28',
-            note: 'Cà phê'
-        });
-        changed = true;
-    }
-    const officeId = 'tx_vp_20261228';
-    if (!state.transactions.some(t => t.id === officeId)) {
-        const shopCat = getExpenseCatById('ec_shop') || state.expenseCategories[0] || { id: 'ec_shop', name: 'Mua sắm' };
-        state.transactions.unshift({
-            id: officeId,
-            type: 'expense',
-            categoryId: shopCat.id,
-            category: shopCat.name,
-            amount: 100000,
-            date: '2026-12-28',
-            note: 'Mua đồ văn phòng'
-        });
-        changed = true;
-    }
-    return changed;
-}
-
 // =============================================================================
-// 5. CLOUD STATE & FIREBASE ENGINE
+// 5. TRẠNG THÁI & CẦU NỐI ĐỒNG BỘ
 // =============================================================================
-let cloudMode = false;
-let firebaseApp = null;
-let auth = null;
-let db = null;
-let currentUser = null;
-let unsubscribeDoc = null;
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'lifeos-default';
+let cloudMode = false;   // true khi sync.js đang đồng bộ với tài khoản
+let cloudEmail = '';
+const isSyncLinked = () => localStorage.getItem(SYNC_LINK_KEY) !== null;
 
 let syncStatus = 'connecting';
+let syncDetail = '';
 let lastSyncTime = null;
-let saveDebounceTimer = null;
 let awaitingInitialChoice = false;
-let initReasonContext = 'cloud_missing';
+let initReasonContext = 'local_empty';
 let lastAutoBackupTime = null;
 let autoBackupError = null;
 
@@ -1030,12 +963,8 @@ let pomoRunning = false;
 let pomoInterval = null;
 let pomoSelectedTaskId = '';
 
-function getCloudDocRef(uidStr) {
-    return doc(db, 'artifacts', appId, 'users', uidStr, 'lifeos_data', 'main');
-}
-
 function updateUserUI() {
-    const name = state?.user?.name || currentUser?.displayName || 'Bạn';
+    const name = state?.user?.name || 'Bạn';
     const initial = name.trim().charAt(0).toUpperCase() || 'B';
     const av = document.getElementById('sidebar-avatar');
     const un = document.getElementById('sidebar-username');
@@ -1043,14 +972,13 @@ function updateUserUI() {
     if (av) av.textContent = initial;
     if (un) un.textContent = name;
     if (us) {
-        us.textContent = cloudMode
-            ? (currentUser?.uid ? `Cloud · ${currentUser.uid.slice(0, 6)}…` : 'Chưa xác thực')
-            : 'Lưu cục bộ (localStorage)';
+        us.textContent = cloudMode ? cloudEmail : 'Lưu trên máy này';
     }
 }
 
-function setSyncStatus(status, timeStr = null) {
+function setSyncStatus(status, timeStr = null, detail = '') {
     syncStatus = status;
+    syncDetail = detail;
     if (timeStr) lastSyncTime = timeStr;
     renderSyncBadges();
 }
@@ -1059,13 +987,15 @@ function renderSyncBadges() {
     const map = {
         connecting: { dot: 'bg-amber-400 animate-pulse', text: 'Đang kết nối...', color: 'text-amber-600 dark:text-amber-400' },
         pending_init: { dot: 'bg-sky-500 animate-pulse', text: 'Chưa khởi tạo dữ liệu', color: 'text-sky-600 dark:text-sky-400' },
-        synced: { dot: 'bg-emerald-500', text: cloudMode ? 'Đã đồng bộ đám mây' : 'Chế độ cục bộ', color: 'text-emerald-600 dark:text-emerald-400' },
+        synced: { dot: 'bg-emerald-500', text: cloudMode ? 'Đã đồng bộ' : 'Lưu trên máy này', color: 'text-emerald-600 dark:text-emerald-400' },
+        offline: { dot: 'bg-slate-400', text: 'Mất kết nối, sẽ tự gửi sau', color: 'text-slate-500 dark:text-slate-400' },
+        relogin: { dot: 'bg-rose-500', text: 'Cần đăng nhập lại', color: 'text-rose-600 dark:text-rose-400' },
         saving: { dot: 'bg-amber-400 animate-pulse', text: 'Đang lưu...', color: 'text-amber-600 dark:text-amber-400' },
         error: { dot: 'bg-rose-500', text: 'Lỗi đồng bộ', color: 'text-rose-600 dark:text-rose-400' }
     };
     const info = map[syncStatus] || map.connecting;
-    const tLabel = lastSyncTime ? ` · ${lastSyncTime}` : '';
-    const bkTooltip = lastAutoBackupTime ? `Sao lưu dự phòng trên máy gần nhất: ${lastAutoBackupTime}` : 'Tự sao lưu dự phòng trên trình duyệt đang bật';
+    const tLabel = lastSyncTime && syncStatus === 'synced' ? ` · ${lastSyncTime}` : '';
+    const bkTooltip = syncDetail ? syncDetail : lastAutoBackupTime ? `Sao lưu dự phòng trên máy gần nhất: ${lastAutoBackupTime}` : 'Tự sao lưu dự phòng trên trình duyệt đang bật';
 
     const sb = document.getElementById('sidebar-sync-badge');
     if (sb) {
@@ -1169,8 +1099,6 @@ function saveLocalAutoBackup(snapshotState, reason = 'Tự động lưu', forceH
         savedAt: nowIso,
         reason,
         source: cloudMode ? 'cloud' : 'local',
-        uid: currentUser?.uid || null,
-        appId,
         counts,
         data: payload
     };
@@ -1245,11 +1173,6 @@ function getBestLocalBackup() {
     return candidates[0];
 }
 
-function hasValidLocalV2Data() {
-    const parsed = safeReadJSON(LOCAL_FALLBACK_KEY);
-    return !!(parsed && typeof parsed === 'object' && hasUserData(parsed));
-}
-
 function checkMigrateBanner() {
     const guardBanner = document.getElementById('init-guard-banner');
     if (guardBanner) {
@@ -1270,7 +1193,7 @@ function checkMigrateBanner() {
             textEl.innerHTML = `<strong class="font-bold">Phát hiện ${escapeHtml(bestBackup.label)}!</strong> Có <strong>${escapeHtml(formatCountsShort(bestBackup.counts))}</strong>${bestBackup.savedAt ? ` (lưu lúc ${escapeHtml(formatDateTimeVN(bestBackup.savedAt))})` : ''}. Dữ liệu hiện tại đang trống — bạn có muốn khôi phục lại không?`;
         }
         if (btnEl) {
-            btnEl.textContent = bestBackup.source === 'legacy_v2' ? 'Chuyển lên đám mây' : 'Khôi phục ngay';
+            btnEl.textContent = 'Khôi phục ngay';
             btnEl.onclick = () => initWithBackup(bestBackup.source, bestBackup.snapshotId);
         }
         banner.classList.remove('hidden');
@@ -1296,159 +1219,81 @@ function saveState(immediate = false, opts = {}) {
     state.settings.updatedAt = new Date().toISOString();
     updateUserUI();
 
-    // Luôn sao lưu dự phòng sang localStorage trước/cùng lúc với đám mây
+    // Luôn lưu trên máy trước, rồi mới gửi phần thay đổi lên mạng
     saveLocalAutoBackup(state, opts.backupReason || 'Tự động lưu', !!opts.forceSnapshot);
-
-    if (!cloudMode || !currentUser || !db) {
-        try {
-            localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
-            setSyncStatus('synced', formatTimeHM());
-        } catch {
-            setSyncStatus('error');
-        }
-        return;
+    try {
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
+        if (!cloudMode) setSyncStatus(isSyncLinked() ? 'offline' : 'synced', formatTimeHM());
+    } catch {
+        setSyncStatus('error', null, 'Bộ nhớ trình duyệt đã đầy hoặc bị chặn.');
+        showToast('Không lưu được vào trình duyệt này!', 'error');
     }
-
-    setSyncStatus('saving');
-    clearTimeout(saveDebounceTimer);
-    const performWrite = async () => {
-        try {
-            const ref = getCloudDocRef(currentUser.uid);
-            await setDoc(ref, JSON.parse(JSON.stringify(state)), { merge: false });
-            setSyncStatus('synced', formatTimeHM());
-        } catch (err) {
-            console.error('Firestore write error:', err);
-            setSyncStatus('error');
-            showToast('Lỗi đồng bộ đám mây — bản mới nhất đã được tự sao lưu trên máy này.', 'error');
-        }
-    };
-    if (immediate) performWrite();
-    else saveDebounceTimer = setTimeout(performWrite, 350);
+    window.lifeosSync?.push();
 }
 
-function bootLocalFallback(statusOnLoad = 'synced') {
-    cloudMode = false;
-    document.getElementById('fallback-banner').classList.remove('hidden');
-    const raw = safeReadJSON(LOCAL_FALLBACK_KEY);
-    if (raw && typeof raw === 'object') {
+function syncWarning() {
+    return cloudMode ? ' Thao tác này áp dụng trên MỌI máy đang đồng bộ.' : '';
+}
+
+function renderLocalModeBanner() {
+    document.getElementById('fallback-banner').classList.toggle('hidden', cloudMode || isSyncLinked() || !window.LIFEOS_FIREBASE);
+}
+
+// Cầu nối cho sync.js
+window.LifeOSApp = {
+    localKeys: [LOCAL_FALLBACK_KEY, AUTO_BACKUP_KEY, BACKUP_HISTORY_KEY],
+    getState: () => state,
+    hasLocalCopy: () => !awaitingInitialChoice,
+    hasUserData: () => hasUserData(state),
+    normalize: raw => normalizeState(raw),
+    emptyState: () => getEmptyData(state.user?.name),
+    // Nhận dữ liệu từ máy khác, không ghi ngược lên mạng
+    replaceState(next) {
         awaitingInitialChoice = false;
-        state = normalizeState(raw);
-        if (ensureSeededGasExpense()) {
-            saveState(true, { backupReason: 'Ghi chi tiêu đổ xăng', forceSnapshot: false });
-        }
-        if (hasUserData(state)) saveLocalAutoBackup(state, 'Mở phiên cục bộ', false);
+        if (document.getElementById('init-setup-root')) closeModal();
+        state = next;
+        try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state)); } catch {}
+        if (hasUserData(state)) saveLocalAutoBackup(state, 'Đồng bộ từ máy khác', false);
         applySavedTheme();
         syncPomoDurations();
-        setSyncStatus(statusOnLoad, statusOnLoad === 'synced' ? formatTimeHM() : null);
+        updateUserUI();
         checkMigrateBanner();
-        hideLoadingAndRender();
-    } else {
-        // Không tự nạp dữ liệu mẫu và không tự bung popup che màn hình
-        awaitingInitialChoice = true;
-        initReasonContext = getBestLocalBackup() ? 'local_empty_with_backup' : 'local_empty';
-        state = getEmptyData('Bạn');
-        ensureSeededGasExpense();
-        applySavedTheme();
-        syncPomoDurations();
-        setSyncStatus(statusOnLoad === 'error' ? 'error' : 'pending_init');
-        checkMigrateBanner();
-        hideLoadingAndRender();
-    }
-}
+        // Đang gõ dở trong trang thì chờ gõ xong mới vẽ lại
+        const view = document.getElementById('app-view');
+        const el = document.activeElement;
+        if (view.contains(el) && el.matches('input, textarea, select')) {
+            el.addEventListener('blur', () => setTimeout(renderCurrentView), { once: true });
+        } else renderCurrentView();
+    },
+    setSync(status, { on, email = '', detail = '' }) {
+        cloudMode = on;
+        cloudEmail = email;
+        setSyncStatus(status, status === 'synced' ? formatTimeHM() : null, detail);
+        updateUserUI();
+        renderLocalModeBanner();
+    },
+    backup: reason => hasUserData(state) && saveLocalAutoBackup(state, reason, true),
+    toast: showToast,
+    exportJSON
+};
 
-async function initFirebaseAndAuth() {
+function bootLocal() {
     const existingBk = getAutoBackupEntry();
     if (existingBk?.savedAt) lastAutoBackupTime = formatTimeHM(new Date(existingBk.savedAt));
 
-    const loadingText = document.getElementById('loading-text');
-    let firebaseConfig = null;
-    try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-            firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-        }
-    } catch (e) {
-        console.warn('Không đọc được __firebase_config:', e);
-    }
-
-    if (!firebaseConfig || !firebaseConfig.projectId) {
-        bootLocalFallback('synced');
-        return;
-    }
-
-    try {
-        firebaseApp = initializeApp(firebaseConfig);
-        auth = getAuth(firebaseApp);
-        db = getFirestore(firebaseApp);
-        cloudMode = true;
-
-        loadingText.textContent = 'Đang xác thực tài khoản đám mây...';
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-            await signInAnonymously(auth);
-        }
-
-        let firstSnapshot = true;
-        onAuthStateChanged(auth, (user) => {
-            currentUser = user;
-            if (unsubscribeDoc) {
-                unsubscribeDoc();
-                unsubscribeDoc = null;
-            }
-            if (!user) {
-                bootLocalFallback('error');
-                return;
-            }
-
-            loadingText.textContent = 'Đang đồng bộ dữ liệu đám mây...';
-            const docRef = getCloudDocRef(user.uid);
-            unsubscribeDoc = onSnapshot(docRef, (snap) => {
-                if (snap.exists()) {
-                    const wasAwaiting = awaitingInitialChoice;
-                    awaitingInitialChoice = false;
-                    if (wasAwaiting && document.getElementById('init-setup-root')) closeModal();
-                    state = normalizeState(snap.data());
-                    if (ensureSeededGasExpense()) {
-                        saveState(true, { backupReason: 'Ghi chi tiêu hôm nay', forceSnapshot: false });
-                    } else if (hasUserData(state)) {
-                        saveLocalAutoBackup(state, 'Đồng bộ từ đám mây', false);
-                    }
-                    applySavedTheme();
-                    syncPomoDurations();
-                    setSyncStatus('synced', formatTimeHM());
-                    checkMigrateBanner();
-                } else {
-                    // Chặn tự nạp dữ liệu mẫu & không tự bung popup che màn hình
-                    awaitingInitialChoice = true;
-                    initReasonContext = 'cloud_missing';
-                    state = getEmptyData(currentUser?.displayName || 'Bạn');
-                    ensureSeededGasExpense();
-                    applySavedTheme();
-                    syncPomoDurations();
-                    setSyncStatus('pending_init');
-                    checkMigrateBanner();
-                }
-
-                if (firstSnapshot) {
-                    firstSnapshot = false;
-                    hideLoadingAndRender();
-                } else {
-                    renderCurrentView();
-                }
-            }, (err) => {
-                console.error('onSnapshot error:', err);
-                setSyncStatus('error');
-                if (firstSnapshot) {
-                    firstSnapshot = false;
-                    hideLoadingAndRender();
-                }
-                showToast('Không thể lắng nghe dữ liệu đám mây', 'error');
-            });
-        });
-    } catch (err) {
-        console.error('Firebase init/auth error:', err);
-        bootLocalFallback('error');
-    }
+    const raw = safeReadJSON(LOCAL_FALLBACK_KEY);
+    const hasLocal = !!raw && typeof raw === 'object';
+    awaitingInitialChoice = !hasLocal;
+    state = hasLocal ? normalizeState(raw) : getEmptyData('Bạn');
+    applySavedTheme();
+    syncPomoDurations();
+    if (hasLocal && raw.schemaVersion !== 3) saveState(true, { backupReason: 'Chuyển từ bản v2', forceSnapshot: true });
+    else if (hasUserData(state)) saveLocalAutoBackup(state, 'Mở phiên làm việc', false);
+    if (isSyncLinked()) setSyncStatus('connecting');
+    else setSyncStatus(hasLocal ? 'synced' : 'pending_init', hasLocal ? formatTimeHM() : null);
+    renderLocalModeBanner();
+    checkMigrateBanner();
+    hideLoadingAndRender();
 }
 
 function hideLoadingAndRender() {
@@ -1484,8 +1329,11 @@ function getExpenseCatById(id) {
 function getIncomeCatById(id) {
     return state.incomeCategories.find(c => c.id === id) || null;
 }
+function getCategoryList(type) {
+    return type === 'income' ? state.incomeCategories : type === 'saving' ? SAVING_CATEGORIES : state.expenseCategories;
+}
 function getCategoryInfo(type, catId, fallbackName = '') {
-    const list = type === 'income' ? state.incomeCategories : state.expenseCategories;
+    const list = getCategoryList(type);
     return list.find(c => c.id === catId) || list.find(c => c.name === fallbackName) || { id: catId || '', name: fallbackName || 'Khác', color: '#64748B' };
 }
 
@@ -1525,6 +1373,7 @@ function getMonthFinanceReport(monthKey = toMonthKey()) {
 
     const totalIncome = incomeTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
     const totalExpense = expenseTxs.reduce((s, t) => s + Number(t.amount || 0), 0);
+    const totalSaving = txs.filter(t => t.type === 'saving').reduce((s, t) => s + Number(t.amount || 0), 0);
     const balance = totalIncome - totalExpense;
     const totalBudgetInfo = getEffectiveTotalBudget(monthKey);
     const totalRemaining = totalBudgetInfo.limit - totalExpense;
@@ -1570,7 +1419,7 @@ function getMonthFinanceReport(monthKey = toMonthKey()) {
 
     return {
         monthKey, txs, incomeTxs, expenseTxs,
-        totalIncome, totalExpense, balance,
+        totalIncome, totalExpense, totalSaving, balance,
         totalBudget: totalBudgetInfo, totalRemaining, totalPct,
         dailyLabel, daysLeft, catStats, warnings
     };
@@ -1809,7 +1658,7 @@ function renderCurrentView() {
         case 'finance': c.innerHTML = viewFinance(); break;
         case 'notes': c.innerHTML = viewNotes(); break;
         case 'focus': c.innerHTML = viewFocus(); break;
-        case 'settings': c.innerHTML = viewSettings(); break;
+        case 'settings': c.innerHTML = viewSettings(); window.lifeosSync?.renderPanel(); break;
     }
 }
 
@@ -2120,7 +1969,7 @@ function viewTasks() {
                 <span>Nhóm theo mục tiêu</span>
             </label>` : ''}
         </div>
-        ${bodyHtml}
+        <div id="task-list">${bodyHtml}</div>
     `;
 }
 
@@ -3042,11 +2891,9 @@ function viewFinance() {
         `;
     } else if (finSubTab === 'transactions') {
         const q = finTxFilters.search.trim().toLowerCase();
-        const catOptions = finTxFilters.type === 'income'
-            ? state.incomeCategories
-            : finTxFilters.type === 'expense'
-                ? state.expenseCategories
-                : [...state.expenseCategories, ...state.incomeCategories];
+        const catOptions = finTxFilters.type === 'all'
+            ? [...state.expenseCategories, ...state.incomeCategories, ...SAVING_CATEGORIES]
+            : getCategoryList(finTxFilters.type);
         let txs = rep.txs.filter(t => {
             if (finTxFilters.type !== 'all' && t.type !== finTxFilters.type) return false;
             if (finTxFilters.categoryId !== 'all' && t.categoryId !== finTxFilters.categoryId) return false;
@@ -3067,9 +2914,10 @@ function viewFinance() {
                     <input value="${escapeHtml(finTxFilters.search)}" oninput="setFinTxFilter('search', this.value)" placeholder="Tìm ghi chú, danh mục..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs">
                 </div>
                 <select onchange="setFinTxFilter('type', this.value)" class="px-3 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs font-medium">
-                    <option value="all" ${finTxFilters.type === 'all' ? 'selected' : ''}>Thu &amp; Chi</option>
+                    <option value="all" ${finTxFilters.type === 'all' ? 'selected' : ''}>Mọi giao dịch</option>
                     <option value="expense" ${finTxFilters.type === 'expense' ? 'selected' : ''}>Chỉ Chi tiêu</option>
                     <option value="income" ${finTxFilters.type === 'income' ? 'selected' : ''}>Chỉ Thu nhập</option>
+                    <option value="saving" ${finTxFilters.type === 'saving' ? 'selected' : ''}>Chỉ Tiết kiệm</option>
                 </select>
                 <select onchange="setFinTxFilter('categoryId', this.value)" class="px-3 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs font-medium">
                     <option value="all" ${finTxFilters.categoryId === 'all' ? 'selected' : ''}>Mọi danh mục</option>
@@ -3082,13 +2930,15 @@ function viewFinance() {
                     <option value="amount_asc" ${finTxFilters.sort === 'amount_asc' ? 'selected' : ''}>Số tiền tăng dần</option>
                 </select>
             </div>
-            <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+            <div id="tx-list" class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
                 ${txs.length === 0 ? `<p class="text-sm text-slate-400 p-10 text-center">Không có giao dịch nào trong tháng ${formatMonthVN(finSelectedMonth)}.</p>` : txs.map(t => {
                     const ci = getCategoryInfo(t.type, t.categoryId, t.category);
                     const isInc = t.type === 'income';
+                    const sign = isInc ? '+' : t.type === 'saving' ? '⇄' : '−';
+                    const amountCls = isInc ? 'text-emerald-600 dark:text-emerald-400' : t.type === 'saving' ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400';
                     return `<div class="flex items-center justify-between gap-3 p-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-bold" style="background-color:${ci.color}">${isInc ? '+' : '−'}</span>
+                            <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white text-xs font-bold" style="background-color:${ci.color}">${sign}</span>
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.note || ci.name)}</p>
                                 <p class="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
@@ -3098,7 +2948,7 @@ function viewFinance() {
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-sm font-extrabold tabular-nums ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isInc ? '+' : '−'}${formatVND(t.amount)}</span>
+                            <span class="text-sm font-extrabold tabular-nums ${amountCls}">${sign === '⇄' ? '⇄ ' : sign}${formatVND(t.amount)}</span>
                             <button onclick="openTxModal('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-500">${ICONS.edit}</button>
                             <button onclick="confirmDeleteTx('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:text-rose-500">${ICONS.trash}</button>
                         </div>
@@ -3211,7 +3061,7 @@ function viewFinance() {
             <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-4 sm:p-5">
                 <p class="text-xs text-slate-400 mb-1">Chênh lệch Thu − Chi</p>
                 <p class="text-lg sm:text-xl font-extrabold tabular-nums truncate ${rep.balance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${rep.balance >= 0 ? '' : '−'}${formatVND(Math.abs(rep.balance))}</p>
-                <p class="text-[11px] text-slate-400 mt-1">${rep.balance >= 0 ? 'Đang dư tháng này' : 'Đang chi vượt thu'}</p>
+                <p class="text-[11px] text-slate-400 mt-1">${rep.totalSaving > 0 ? `Đã để dành ${formatVND(rep.totalSaving)}` : rep.balance >= 0 ? 'Đang dư tháng này' : 'Đang chi vượt thu'}</p>
             </div>
             <button onclick="openTotalBudgetModal()" class="text-left bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-4 sm:p-5 hover:border-indigo-300 transition-colors">
                 <div class="flex items-center justify-between mb-1">
@@ -3530,7 +3380,8 @@ function syncTxCategoryDropdown(selectedCatId = '') {
     const type = document.querySelector('input[name="txf-type"]:checked')?.value || 'expense';
     const sel = document.getElementById('txf-cat');
     if (!sel) return;
-    const list = type === 'income' ? state.incomeCategories : state.expenseCategories;
+    const list = getCategoryList(type);
+    document.getElementById('txf-quick-cat')?.classList.toggle('hidden', type === 'saving');
     sel.innerHTML = list.map(c => `<option value="${c.id}" ${c.id === selectedCatId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
 }
 
@@ -3583,7 +3434,7 @@ function saveQuickCatForm(e, type) {
 function openTxModal(txId = null, defaultType = 'expense') {
     const tx = txId ? state.transactions.find(t => t.id === txId) : null;
     const type = tx ? tx.type : defaultType;
-    const list = type === 'income' ? state.incomeCategories : state.expenseCategories;
+    const list = getCategoryList(type);
     const dateVal = tx ? tx.date : (finSelectedMonth === toMonthKey() ? toDateStr() : `${finSelectedMonth}-01`);
 
     openModal(`<div class="p-6">
@@ -3592,7 +3443,7 @@ function openTxModal(txId = null, defaultType = 'expense') {
             <button onclick="closeModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.x}</button>
         </div>
         <form onsubmit="saveTxForm(event, '${tx ? tx.id : ''}')" class="space-y-4">
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+            <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
                 <label class="cursor-pointer">
                     <input type="radio" name="txf-type" value="expense" ${type === 'expense' ? 'checked' : ''} onchange="syncTxCategoryDropdown()" class="peer hidden">
                     <span class="block text-center py-2 rounded-lg text-xs font-bold text-slate-500 peer-checked:bg-white dark:peer-checked:bg-[#1E293B] peer-checked:text-rose-600 peer-checked:shadow-sm">Chi tiêu</span>
@@ -3601,11 +3452,15 @@ function openTxModal(txId = null, defaultType = 'expense') {
                     <input type="radio" name="txf-type" value="income" ${type === 'income' ? 'checked' : ''} onchange="syncTxCategoryDropdown()" class="peer hidden">
                     <span class="block text-center py-2 rounded-lg text-xs font-bold text-slate-500 peer-checked:bg-white dark:peer-checked:bg-[#1E293B] peer-checked:text-emerald-600 peer-checked:shadow-sm">Thu nhập</span>
                 </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="txf-type" value="saving" ${type === 'saving' ? 'checked' : ''} onchange="syncTxCategoryDropdown()" class="peer hidden">
+                    <span class="block text-center py-2 rounded-lg text-xs font-bold text-slate-500 peer-checked:bg-white dark:peer-checked:bg-[#1E293B] peer-checked:text-indigo-600 peer-checked:shadow-sm">Tiết kiệm</span>
+                </label>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-1">
                     <label class="text-xs font-semibold">Danh mục</label>
-                    <button type="button" onclick="openQuickCreateCatModal()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">+ Tạo nhanh danh mục</button>
+                    <button type="button" id="txf-quick-cat" onclick="openQuickCreateCatModal()" class="${type === 'saving' ? 'hidden ' : ''}text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">+ Tạo nhanh danh mục</button>
                 </div>
                 <select id="txf-cat" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                     ${list.map(c => `<option value="${c.id}" ${c.id === tx?.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
@@ -3683,10 +3538,7 @@ function confirmDeleteTx(txId) {
 function openInitialSetupModal(reason = initReasonContext) {
     initReasonContext = reason;
     const best = getBestLocalBackup();
-    const isCloudMissing = reason === 'cloud_missing';
-    const desc = isCloudMissing
-        ? `Chưa tìm thấy dữ liệu trên kho đám mây hiện tại (có thể do đổi phiên/UID hoặc <code>appId</code>). LifeOS đã <strong>chặn tự động nạp dữ liệu mẫu</strong> để bảo vệ dữ liệu cũ của bạn.`
-        : `Chưa có dữ liệu hoạt động trên trình duyệt này. LifeOS đã <strong>chặn tự động nạp dữ liệu mẫu</strong> — hãy chọn cách bạn muốn bắt đầu.`;
+    const desc = `Chưa có dữ liệu trên trình duyệt này. LifeOS <strong>không tự nạp dữ liệu mẫu</strong>. Nếu đã dùng LifeOS ở máy khác, hãy đăng nhập Google trong Cài đặt thay vì khởi tạo mới.`;
 
     openModal(`<div id="init-setup-root" class="p-6 space-y-4">
         <div class="flex items-start justify-between gap-3">
@@ -3694,7 +3546,7 @@ function openInitialSetupModal(reason = initReasonContext) {
                 <div class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">${ICONS.cloud}</div>
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 dark:text-white leading-tight">Khởi tạo dữ liệu an toàn</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">${isCloudMissing ? `UID: ${escapeHtml((currentUser?.uid || '').slice(0, 12))}… · appId: ${escapeHtml(appId)}` : 'Chế độ cục bộ trên trình duyệt'}</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Chưa có dữ liệu trên trình duyệt này</p>
                 </div>
             </div>
             <button onclick="closeModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.x}</button>
@@ -3713,7 +3565,7 @@ function openInitialSetupModal(reason = initReasonContext) {
                     Nội dung: <strong>${escapeHtml(formatCountsShort(best.counts))}</strong>
                 </p>
                 <button onclick="initWithBackup('${best.source}', '${escapeHtml(best.snapshotId || '')}')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
-                    Khôi phục bản sao lưu này ${cloudMode ? 'lên đám mây' : ''}
+                    Khôi phục bản sao lưu này
                 </button>
             </div>
         ` : `
@@ -3735,7 +3587,7 @@ function openInitialSetupModal(reason = initReasonContext) {
         </div>
 
         <div class="flex justify-center pt-1">
-            <button onclick="closeModal()" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline">Xem sau (chưa ghi đè dữ liệu lên đám mây)</button>
+            <button onclick="closeModal()" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline">Để sau</button>
         </div>
     </div>`, 'max-w-md');
 }
@@ -3771,8 +3623,7 @@ function initWithBackup(source, snapshotId = '') {
 }
 
 function initWithEmpty() {
-    state = getEmptyData(currentUser?.displayName || 'Bạn');
-    ensureSeededGasExpense();
+    state = getEmptyData('Bạn');
     awaitingInitialChoice = false;
     saveState(true, { allowInit: true });
     checkMigrateBanner();
@@ -3828,7 +3679,7 @@ function restoreLatestBackupFromSettings() {
     }
     openConfirm({
         title: 'Khôi phục bản sao lưu gần nhất?',
-        message: `Sẽ nạp ${best.label} (${formatCountsShort(best.counts)})${best.savedAt ? ` lưu lúc ${formatDateTimeVN(best.savedAt)}` : ''}. Trạng thái hiện tại sẽ được chụp lại vào lịch sử trước khi khôi phục.`,
+        message: `Sẽ nạp ${best.label} (${formatCountsShort(best.counts)})${best.savedAt ? ` lưu lúc ${formatDateTimeVN(best.savedAt)}` : ''}. Trạng thái hiện tại sẽ được chụp lại vào lịch sử trước khi khôi phục.${syncWarning()}`,
         confirmText: 'Khôi phục ngay',
         danger: false,
         onConfirm: () => initWithBackup(best.source, best.snapshotId)
@@ -3844,7 +3695,7 @@ function restoreBackupSnapshot(snapId) {
     }
     openConfirm({
         title: 'Khôi phục bản chụp dự phòng?',
-        message: `Sẽ khôi phục "${snap.reason || 'Tự động lưu'}" lúc ${formatDateTimeVN(snap.savedAt)} (${formatCountsShort(getDataCounts(snap.data))}). Trạng thái hiện tại sẽ được chụp lại trước khi ghi đè.`,
+        message: `Sẽ khôi phục "${snap.reason || 'Tự động lưu'}" lúc ${formatDateTimeVN(snap.savedAt)} (${formatCountsShort(getDataCounts(snap.data))}). Trạng thái hiện tại sẽ được chụp lại trước khi ghi đè.${syncWarning()}`,
         confirmText: 'Khôi phục',
         danger: false,
         onConfirm: () => initWithBackup('history', snap.id)
@@ -3872,7 +3723,7 @@ function exportBackupSnapshot(snapId) {
 function confirmClearBackupHistory() {
     openConfirm({
         title: 'Xoá lịch sử sao lưu dự phòng trên máy?',
-        message: 'Chỉ xoá các bản sao lưu tự động cục bộ (lifeos_v3_auto_backup & lịch sử bản chụp). Dữ liệu đang dùng trên LifeOS và Cloud Firestore không bị ảnh hưởng.',
+        message: 'Chỉ xoá các bản sao lưu tự động cục bộ (lifeos_v3_auto_backup & lịch sử bản chụp). Dữ liệu đang dùng và dữ liệu đã đồng bộ không bị ảnh hưởng.',
         confirmText: 'Xoá bản dự phòng',
         danger: true,
         onConfirm: () => {
@@ -3890,30 +3741,22 @@ function confirmClearBackupHistory() {
 }
 
 function viewSettings() {
-    const hasV2 = hasValidLocalV2Data();
     const autoBk = getAutoBackupEntry();
     const history = getBackupHistory();
     const bestBk = getBestLocalBackup();
     const bkKB = getBackupStorageKB();
 
     return `
-        <div class="mb-6"><h2 class="text-2xl font-bold">Cài đặt &amp; Dữ liệu (v3)</h2><p class="text-sm text-slate-500">Quản lý đồng bộ Firebase, tự sao lưu dự phòng cục bộ &amp; chuyển dữ liệu từ bản v2 cũ.</p></div>
+        <div class="mb-6"><h2 class="text-2xl font-bold">Cài đặt &amp; Dữ liệu (v3)</h2><p class="text-sm text-slate-500">Đồng bộ giữa các máy, sao lưu và khôi phục dữ liệu.</p></div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-6 space-y-4">
                 <h3 class="font-bold text-base flex items-center gap-2">${ICONS.cloud} Tài khoản &amp; Đồng bộ</h3>
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs space-y-1.5">
-                    <p><span class="text-slate-400">Chế độ:</span> <strong>${cloudMode?'Cloud Firestore (Thời gian thực)':'Cục bộ (localStorage)'}</strong></p>
-                    <p><span class="text-slate-400">Trạng thái:</span> <strong>${awaitingInitialChoice ? 'Đang chờ khởi tạo (đã chặn tự nạp mẫu)' : 'Đang hoạt động'}</strong></p>
-                    <p><span class="text-slate-400">UID:</span> <code class="break-all">${escapeHtml(currentUser?.uid||'Chưa đăng nhập cloud')}</code></p>
-                    <p><span class="text-slate-400">App ID:</span> <code class="break-all">${escapeHtml(appId)}</code></p>
-                    <p><span class="text-slate-400">Schema:</span> <strong>v3 (Ngân sách tùy chỉnh + Auto-Backup)</strong></p>
-                </div>
+                <div id="sync-panel" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-3"></div>
                 <div class="flex gap-2"><input id="set-name" value="${escapeHtml(state.user?.name||'')}" placeholder="Tên hiển thị" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"><button onclick="saveUserName()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu</button></div>
             </div>
             <div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-6 space-y-4">
                 <h3 class="font-bold text-base">Sao lưu &amp; Chuyển dữ liệu</h3>
                 ${awaitingInitialChoice ? `<button onclick="openInitialSetupModal()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">Mở hộp thoại Khôi phục / Khởi tạo an toàn</button>` : ''}
-                ${hasV2 ? `<button onclick="migrateFromV2()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Chuyển dữ liệu lifeos_v2_data lên Cloud v3</button>` : ''}
                 <div class="grid grid-cols-2 gap-3">
                     <button onclick="exportJSON()" class="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold">${ICONS.download} Xuất JSON</button>
                     <button onclick="document.getElementById('import-json-input').click()" class="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold">${ICONS.upload} Nhập JSON</button>
@@ -3950,7 +3793,7 @@ function viewSettings() {
                     <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
                         <p class="text-slate-400 mb-0.5">Dung lượng dự phòng</p>
                         <p class="font-bold ${autoBackupError ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}">${autoBackupError ? escapeHtml(autoBackupError) : `~${bkKB} KB (Ổn định)`}</p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Lưu độc lập với kho Firestore</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Lưu riêng trên trình duyệt này</p>
                     </div>
                 </div>
 
@@ -3980,19 +3823,6 @@ function viewSettings() {
 }
 function saveUserName(){ const v=document.getElementById('set-name').value.trim(); if(!v)return; state.user={name:v}; saveState(); renderCurrentView(); showToast('Đã lưu tên hiển thị'); }
 function dismissMigrateBanner(){ sessionStorage.setItem(DISMISS_MIGRATE_KEY,'1'); checkMigrateBanner(); }
-function migrateFromV2(){
-    try{
-        const raw = localStorage.getItem(LOCAL_FALLBACK_KEY); if(!raw){showToast('Không tìm thấy dữ liệu lifeos_v2_data','warning');return;}
-        const parsed = normalizeState(JSON.parse(raw));
-        openConfirm({title:'Chuyển dữ liệu v2 lên Cloud v3?',message:`Sẽ nạp ${parsed.goals.length} mục tiêu, ${parsed.tasks.length} công việc và ${parsed.transactions.length} giao dịch lên đám mây.`,confirmText:'Chuyển ngay',danger:false,onConfirm:()=>{
-            if(hasUserData(state)) saveLocalAutoBackup(state, 'Trước khi chuyển dữ liệu v2', true);
-            state=parsed; awaitingInitialChoice=false;
-            saveState(true, { allowInit: true, backupReason: 'Chuyển từ lifeos_v2_data', forceSnapshot: true });
-            sessionStorage.setItem(DISMISS_MIGRATE_KEY,'1'); checkMigrateBanner(); renderCurrentView();
-            showToast('Đã chuyển toàn bộ dữ liệu v2 lên v3!');
-        }});
-    }catch{showToast('Lỗi đọc dữ liệu v2','error');}
-}
 function exportJSON(){
     const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
     const url = URL.createObjectURL(blob);
@@ -4007,7 +3837,7 @@ function handleImportJSON(e){
             const parsed = JSON.parse(ev.target.result);
             if(!parsed || typeof parsed !== 'object'){showToast('File JSON không hợp lệ','error');return;}
             const norm = normalizeState(parsed);
-            openConfirm({title:'Nhập dữ liệu JSON?',message:`Sẽ nạp ${norm.transactions.length} giao dịch, ${norm.expenseCategories.length} danh mục chi và ${norm.tasks.length} công việc (tự tương thích v2/v3). Trạng thái hiện tại sẽ được sao lưu vào lịch sử trước khi nhập.`,confirmText:'Nhập dữ liệu',danger:false,onConfirm:()=>{
+            openConfirm({title:'Nhập dữ liệu JSON?',message:`Sẽ nạp ${norm.transactions.length} giao dịch, ${norm.expenseCategories.length} danh mục chi và ${norm.tasks.length} công việc (tự tương thích v2/v3). Trạng thái hiện tại sẽ được sao lưu vào lịch sử trước khi nhập.${syncWarning()}`,confirmText:'Nhập dữ liệu',danger:false,onConfirm:()=>{
                 if(hasUserData(state)) saveLocalAutoBackup(state, 'Trước khi nhập JSON', true);
                 state=norm; awaitingInitialChoice=false;
                 saveState(true, { allowInit: true, backupReason: 'Nhập từ file JSON', forceSnapshot: true });
@@ -4018,13 +3848,13 @@ function handleImportJSON(e){
     };
     reader.readAsText(file); e.target.value='';
 }
-function restoreSample(){ openConfirm({title:'Nạp dữ liệu mẫu v3?',message:'Dữ liệu hiện tại sẽ được sao lưu vào lịch sử dự phòng trước khi thay bằng dữ liệu mẫu.',confirmText:'Nạp mẫu',danger:false,onConfirm:()=>{
+function restoreSample(){ openConfirm({title:'Nạp dữ liệu mẫu v3?',message:'Dữ liệu hiện tại sẽ được sao lưu vào lịch sử dự phòng trước khi thay bằng dữ liệu mẫu.'+syncWarning(),confirmText:'Nạp mẫu',danger:false,onConfirm:()=>{
     if(hasUserData(state)) saveLocalAutoBackup(state, 'Trước khi nạp dữ liệu mẫu', true);
     state=getSampleData(); finSelectedMonth=toMonthKey(); awaitingInitialChoice=false;
     saveState(true, { allowInit: true, backupReason: 'Nạp dữ liệu mẫu v3', forceSnapshot: false });
     checkMigrateBanner(); renderCurrentView(); showToast('Đã nạp dữ liệu mẫu v3');
 }}); }
-function clearAllData(){ openConfirm({title:'Xoá toàn bộ dữ liệu?',message:'Dữ liệu hiện tại sẽ được sao lưu một bản chụp dự phòng trên trình duyệt trước khi xoá sạch khỏi kho làm việc.',confirmText:'Xoá tất cả',onConfirm:()=>{
+function clearAllData(){ openConfirm({title:'Xoá toàn bộ dữ liệu?',message:'Dữ liệu hiện tại sẽ được sao lưu một bản chụp dự phòng trên trình duyệt trước khi xoá sạch khỏi kho làm việc.'+syncWarning(),confirmText:'Xoá tất cả',onConfirm:()=>{
     if(hasUserData(state)) saveLocalAutoBackup(state, 'Trước khi xoá sạch dữ liệu', true);
     state=getEmptyData(state.user?.name); awaitingInitialChoice=false;
     saveState(true, { allowInit: true });
@@ -4125,10 +3955,21 @@ function setFinHoveredCat(id) { finHoveredCatId = id; renderCurrentView(); }
 function setFinTxFilter(key, val) {
     finTxFilters[key] = val;
     if (key === 'type') finTxFilters.categoryId = 'all';
-    renderCurrentView();
+    if (key === 'search') refreshListOnly('tx-list', viewFinance());
+    else renderCurrentView();
 }
 function setTaskViewMode(mode) { taskViewMode = mode; renderCurrentView(); }
-function setTaskFilter(key, val) { taskFilters[key] = val; renderCurrentView(); }
+// Khi gõ tìm kiếm chỉ thay danh sách, giữ nguyên ô đang gõ (vẽ lại cả trang làm mất con trỏ)
+function refreshListOnly(listId, html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    document.getElementById(listId).replaceChildren(...tpl.content.getElementById(listId).childNodes);
+}
+function setTaskFilter(key, val) {
+    taskFilters[key] = val;
+    if (key === 'search') refreshListOnly('task-list', viewTasks());
+    else renderCurrentView();
+}
 function setSelectedCalDate(ds) { selectedCalDate = ds; renderCurrentView(); }
 
 Object.assign(window, {
@@ -4151,7 +3992,7 @@ Object.assign(window, {
     toggleHabitCheckin, openHabitModal, saveHabitForm, confirmDeleteHabit,
     openNoteModal, saveNoteForm, confirmDeleteNote,
     setPomoMode, togglePomo, resetPomo, changeCal,
-    saveUserName, dismissMigrateBanner, migrateFromV2, exportJSON, handleImportJSON, restoreSample, clearAllData,
+    saveUserName, dismissMigrateBanner, exportJSON, handleImportJSON, restoreSample, clearAllData,
     toMonthKey
 });
 
@@ -4174,7 +4015,8 @@ document.getElementById('mobile-menu-icon').innerHTML = ICONS.menu;
 document.getElementById('drawer-close-icon').innerHTML = ICONS.x;
 document.getElementById('sidebar-collapse-btn').innerHTML = ICONS.chevLeft;
 document.querySelectorAll('.settings-icon-slot').forEach(el => el.innerHTML = ICONS.settings);
-initFirebaseAndAuth();
+bootLocal();
 </script>
+<script type="module" src="sync.js" onerror="window.LifeOSApp && LifeOSApp.setSync(localStorage.getItem('lifeos_sync') ? 'offline' : 'synced', { on: false, detail: 'Chưa tải được phần đồng bộ, dữ liệu vẫn lưu trên máy này.' })"></script>
 </body>
 </html>
