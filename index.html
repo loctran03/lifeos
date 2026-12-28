@@ -688,6 +688,7 @@ function getEmptyData(name = 'Bạn') {
             pomoFocus: 25,
             pomoShort: 5,
             pomoLong: 15,
+            pomoVolume: 100,
             updatedAt: new Date().toISOString()
         }
     };
@@ -958,9 +959,11 @@ let finHoveredCatId = null;
 
 // Pomodoro state
 let pomoMode = 'focus';
-let pomoTimeLeft = 25 * 60;
+let pomoTotal = 25 * 60;      // độ dài phiên đang chạy, tính bằng giây
+let pomoTimeLeft = pomoTotal;
+let pomoEndsAt = 0;
 let pomoRunning = false;
-let pomoInterval = null;
+let pomoTicker = null;
 let pomoSelectedTaskId = '';
 
 function updateUserUI() {
@@ -1313,12 +1316,9 @@ function applySavedTheme() {
 }
 
 function syncPomoDurations() {
-    const f = Number(state.settings?.pomoFocus) || 25;
-    const s = Number(state.settings?.pomoShort) || 5;
-    const l = Number(state.settings?.pomoLong) || 15;
-    if (!pomoRunning) {
-        pomoTimeLeft = (pomoMode === 'focus' ? f : pomoMode === 'short' ? s : l) * 60;
-    }
+    // Phiên đang chạy hoặc đang tạm dừng thì giữ nguyên
+    if (pomoRunning || pomoTimeLeft !== pomoTotal) return;
+    pomoTotal = pomoTimeLeft = getPomoDur(pomoMode) * 60;
 }
 
 // =============================================================================
@@ -3893,7 +3893,8 @@ function confirmDeleteNote(id){ openConfirm({title:'Xoá ghi chú?',message:'Xo�
 function formatPomo(sec){ return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
 function getPomoDur(mode){ return mode==='short'?(Number(state.settings?.pomoShort)||5):mode==='long'?(Number(state.settings?.pomoLong)||15):(Number(state.settings?.pomoFocus)||25); }
 function viewFocus() {
-    const total = getPomoDur(pomoMode)*60, r = 84, c = 2*Math.PI*r, offset = c*(1-pomoTimeLeft/total);
+    const r = 84, c = 2*Math.PI*r, offset = c*(1-pomoTimeLeft/pomoTotal);
+    const stepBtn = (dir, label, sign) => `<button onclick="stepPomoMinutes(${dir})" aria-label="${label}" ${pomoRunning?'disabled':''} class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg font-semibold disabled:opacity-40">${sign}</button>`;
     const today = toDateStr(), first = new Date(calYear,calMonth,1), last = new Date(calYear,calMonth+1,0), startCol = first.getDay()===0?6:first.getDay()-1;
     const gcal = window.lifeosSync?.calendar;
     gcal?.show(calYear, calMonth);
@@ -3921,6 +3922,21 @@ function viewFocus() {
                 </div>
                 <div class="relative w-52 h-52 flex items-center justify-center mb-5"><svg class="w-52 h-52" viewBox="0 0 200 200"><circle cx="100" cy="100" r="${r}" stroke="currentColor" stroke-width="10" fill="none" class="text-slate-100 dark:text-slate-800"/><circle id="pomo-circle" cx="100" cy="100" r="${r}" stroke="${pomoMode==='focus'?'#4F46E5':pomoMode==='short'?'#10B981':'#F59E0B'}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}" class="pomo-ring"/></svg><span id="pomo-time" class="absolute text-4xl font-extrabold tabular-nums">${formatPomo(pomoTimeLeft)}</span></div>
                 <div class="flex gap-2"><button onclick="togglePomo()" class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold flex items-center gap-2">${pomoRunning?ICONS.pause:ICONS.play} ${pomoRunning?'Tạm dừng':'Bắt đầu'}</button><button onclick="resetPomo()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Đặt lại</button></div>
+                <div class="w-full max-w-xs mt-6 pt-5 border-t border-slate-100 dark:border-slate-700/60 space-y-4 text-sm">
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="pomo-minutes" class="font-medium text-slate-600 dark:text-slate-300">Số phút</label>
+                        <div class="flex items-center gap-2">
+                            ${stepBtn(-1, 'Giảm số phút', '−')}
+                            <input id="pomo-minutes" type="number" inputmode="numeric" min="1" max="${POMO_MAX}" value="${getPomoDur(pomoMode)}" onchange="setPomoMinutes(this.value)" ${pomoRunning?'disabled':''} class="w-16 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-center font-semibold tabular-nums disabled:opacity-40">
+                            ${stepBtn(1, 'Tăng số phút', '+')}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <label for="pomo-volume" class="font-medium text-slate-600 dark:text-slate-300 shrink-0">Âm lượng chuông</label>
+                        <input id="pomo-volume" type="range" min="0" max="100" step="10" value="${getPomoVolume()}" onchange="setPomoVolume(this.value)" class="w-full min-w-0 accent-indigo-600">
+                    </div>
+                    <button onclick="ringBell()" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Nghe thử chuông</button>
+                </div>
             </div>
             <div class="lg:col-span-7 bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-6">
                 <div class="flex items-center justify-between mb-4"><h3 class="font-bold">Tháng ${calMonth+1}, ${calYear}</h3><div class="flex gap-1"><button onclick="changeCal(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.chevLeft}</button><button onclick="changeCal(1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">${ICONS.chevRight}</button></div></div>
@@ -3939,19 +3955,100 @@ function viewFocus() {
         </div>
     `;
 }
-function setPomoMode(m){ clearInterval(pomoInterval); pomoRunning=false; pomoMode=m; pomoTimeLeft=getPomoDur(m)*60; renderCurrentView(); }
-function togglePomo(){
-    if(pomoRunning){ clearInterval(pomoInterval); pomoRunning=false; renderCurrentView(); return; }
-    pomoRunning=true;
-    pomoInterval=setInterval(()=>{
-        pomoTimeLeft--;
-        if(pomoTimeLeft<=0){ clearInterval(pomoInterval); pomoRunning=false; playBell(); if(pomoMode==='focus'){state.focusSessions.unshift({id:uid('fs'),minutes:getPomoDur('focus'),date:toDateStr()}); saveState(); showToast('Hoàn thành phiên Pomodoro!');} pomoTimeLeft=getPomoDur(pomoMode)*60; if(activeTab==='focus')renderCurrentView(); }
-        else{ const te=document.getElementById('pomo-time'); if(te)te.textContent=formatPomo(pomoTimeLeft); const ce=document.getElementById('pomo-circle'); if(ce){const c=2*Math.PI*84; ce.style.strokeDashoffset=c*(1-pomoTimeLeft/(getPomoDur(pomoMode)*60));} }
-    },1000);
+const POMO_MAX = 180;
+const POMO_KEYS = { focus: 'pomoFocus', short: 'pomoShort', long: 'pomoLong' };
+
+function stopPomo() { pomoTicker?.terminate(); pomoTicker = null; pomoRunning = false; }
+function resetPomo() {
+    stopPomo(); stopBell();
+    pomoTotal = pomoTimeLeft = getPomoDur(pomoMode) * 60;
     renderCurrentView();
 }
-function resetPomo(){ clearInterval(pomoInterval); pomoRunning=false; pomoTimeLeft=getPomoDur(pomoMode)*60; renderCurrentView(); }
-function playBell(){ try{const ctx=new(window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=528; g.gain.setValueAtTime(0.18,ctx.currentTime); o.start(); g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.9); o.stop(ctx.currentTime+0.9);}catch{} }
+function setPomoMode(m) { pomoMode = m; resetPomo(); }
+function setPomoMinutes(value) {
+    const minutes = Math.round(Number(value));
+    if (!pomoRunning && minutes) {
+        state.settings[POMO_KEYS[pomoMode]] = Math.min(POMO_MAX, Math.max(1, minutes));
+        saveState();
+        pomoTotal = pomoTimeLeft = getPomoDur(pomoMode) * 60;
+    }
+    renderCurrentView();
+}
+// Nhảy theo mốc 5 phút: 25 -> 30, 27 -> 30, 5 -> 1
+function stepPomoMinutes(dir) {
+    const now = getPomoDur(pomoMode);
+    setPomoMinutes(Math.max(1, dir > 0 ? (Math.floor(now / 5) + 1) * 5 : (Math.ceil(now / 5) - 1) * 5));
+}
+function togglePomo() {
+    stopBell();
+    if (pomoRunning) { tickPomo(); stopPomo(); renderCurrentView(); return; }
+    bellContext();      // xin quyền phát tiếng ngay lúc bấm nút
+    pomoRunning = true;
+    pomoEndsAt = Date.now() + pomoTimeLeft * 1000;
+    // Trình duyệt làm chậm đồng hồ của thẻ đang ẩn, nên nhịp chạy trong worker và giờ tính theo mốc kết thúc
+    const code = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 250)'], { type: 'text/javascript' }));
+    pomoTicker = new Worker(code);
+    URL.revokeObjectURL(code);
+    pomoTicker.onmessage = tickPomo;
+    renderCurrentView();
+}
+function tickPomo() {
+    if (!pomoRunning) return;
+    const left = Math.max(0, Math.ceil((pomoEndsAt - Date.now()) / 1000));
+    if (left === 0) return finishPomo();
+    if (left === pomoTimeLeft) return;
+    pomoTimeLeft = left;
+    const time = document.getElementById('pomo-time'), ring = document.getElementById('pomo-circle');
+    if (time) time.textContent = formatPomo(left);
+    if (ring) ring.style.strokeDashoffset = 2 * Math.PI * 84 * (1 - left / pomoTotal);
+}
+function finishPomo() {
+    stopPomo();
+    ringBell();
+    if (pomoMode === 'focus') {
+        state.focusSessions.unshift({ id: uid('fs'), minutes: pomoTotal / 60, date: toDateStr() });
+        saveState();
+    }
+    showToast(pomoMode === 'focus' ? 'Hoàn thành phiên Pomodoro!' : 'Hết giờ nghỉ!');
+    pomoTotal = pomoTimeLeft = getPomoDur(pomoMode) * 60;
+    if (activeTab === 'focus') renderCurrentView();
+}
+
+let bellCtx = null, bellOut = null;
+function getPomoVolume() { const v = Number(state.settings?.pomoVolume ?? 100); return v >= 0 && v <= 100 ? v : 100; }
+function setPomoVolume(value) { state.settings.pomoVolume = Number(value); saveState(); ringBell(); }
+function bellContext() {
+    try {
+        bellCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+        if (bellCtx.state !== 'running') bellCtx.resume();
+    } catch { bellCtx = null; }
+    return bellCtx;
+}
+// 4 hồi, mỗi hồi 3 tiếng, khoảng 6 giây. Thêm hoạ âm cao để loa laptop và điện thoại nghe rõ.
+function buildBell(ctx, volume) {
+    const out = ctx.createGain(), limit = ctx.createDynamicsCompressor();
+    out.gain.value = volume;
+    limit.connect(out).connect(ctx.destination);
+    for (let ring = 0; ring < 4; ring++) [880, 1175, 1568].forEach((freq, i) => {
+        const at = ctx.currentTime + 0.05 + ring * 1.5 + i * 0.22;
+        [[1, 0.6], [2, 0.3], [3, 0.15]].forEach(([times, level]) => {
+            const osc = ctx.createOscillator(), env = ctx.createGain();
+            osc.frequency.value = freq * times;
+            env.gain.setValueAtTime(0.0001, at);
+            env.gain.exponentialRampToValueAtTime(level, at + 0.01);
+            env.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+            osc.connect(env).connect(limit);
+            osc.start(at); osc.stop(at + 0.95);
+        });
+    });
+    return out;
+}
+function stopBell() { bellOut?.disconnect(); bellOut = null; }
+function ringBell() {
+    stopBell();
+    const ctx = bellContext();
+    if (ctx && getPomoVolume()) bellOut = buildBell(ctx, getPomoVolume() / 100);
+}
 function changeCal(d){ calMonth+=d; if(calMonth<0){calMonth=11;calYear--;} if(calMonth>11){calMonth=0;calYear++;} renderCurrentView(); }
 
 // =============================================================================
@@ -4000,7 +4097,7 @@ Object.assign(window, {
     openGoalModal, saveGoalForm, confirmDeleteGoal, openGoalDetailModal, setGoalProgressMode, setGoalManualProgress, addMs, toggleMs, delMs, linkTask, unlinkTask, getGoalById,
     toggleHabitCheckin, openHabitModal, saveHabitForm, confirmDeleteHabit,
     openNoteModal, saveNoteForm, confirmDeleteNote,
-    setPomoMode, togglePomo, resetPomo, changeCal,
+    setPomoMode, togglePomo, resetPomo, setPomoMinutes, stepPomoMinutes, setPomoVolume, ringBell, changeCal,
     saveUserName, dismissMigrateBanner, exportJSON, handleImportJSON, restoreSample, clearAllData,
     toMonthKey
 });
