@@ -3877,14 +3877,40 @@ function viewNotes() {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(n=>{
             const mood = MOODS.find(m=>m.val===n.mood)||MOODS[0];
             return `<div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-                <div><div class="flex justify-between mb-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800">${mood.emoji} ${escapeHtml(n.category)}</span><button onclick="confirmDeleteNote('${n.id}')" class="p-1 text-slate-400 hover:text-rose-500">${ICONS.trash}</button></div><h4 class="font-bold mb-1.5">${escapeHtml(n.title)}</h4><p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeHtml(n.content)}</p></div>
+                <div><div class="flex justify-between mb-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800">${mood.emoji} ${escapeHtml(n.category)}</span><div class="flex gap-1"><button onclick="openNoteModal('${n.id}')" class="p-1 text-slate-400 hover:text-indigo-500" title="Sửa" aria-label="Sửa ghi chú">${ICONS.edit}</button><button onclick="confirmDeleteNote('${n.id}')" class="p-1 text-slate-400 hover:text-rose-500" title="Xoá" aria-label="Xoá ghi chú">${ICONS.trash}</button></div></div><h4 class="font-bold mb-1.5">${escapeHtml(n.title)}</h4><p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeHtml(n.content)}</p></div>
                 <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center"><span class="text-[11px] text-slate-400">${formatDateVN(n.date)}</span>${goalBadgeHtml(n.goalId,true)}</div>
             </div>`;
         }).join('')||`<p class="text-sm text-slate-400">Chưa có ghi chú nào.</p>`}</div>
     `;
 }
-function openNoteModal(){ openModal(`<div class="p-6"><h3 class="text-lg font-bold mb-4">Ghi chú mới</h3><form onsubmit="saveNoteForm(event)" class="space-y-4"><input required id="nf-t" placeholder="Tiêu đề..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"><div class="grid grid-cols-2 gap-2"><select id="nf-c" class="px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"><option>Nhật ký</option><option>Ghi chú</option></select><select id="nf-m" class="px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">${MOODS.map(m=>`<option value="${m.val}">${m.emoji} ${m.label}</option>`).join('')}</select></div><textarea required id="nf-b" rows="4" placeholder="Nội dung..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"></textarea><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-500">Huỷ</button><button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu</button></div></form></div>`); }
-function saveNoteForm(e){ e.preventDefault(); state.notes.unshift({id:uid('n'),title:document.getElementById('nf-t').value.trim(),category:document.getElementById('nf-c').value,mood:document.getElementById('nf-m').value,content:document.getElementById('nf-b').value.trim(),date:toDateStr(),goalId:null,pinned:false}); saveState(); closeModal(); renderCurrentView(); showToast('Đã lưu ghi chú'); }
+function openNoteModal(noteId = '') {
+    const n = state.notes.find(x => x.id === noteId);
+    const field = 'rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700';
+    // Giữ cả loại cũ không còn trong danh sách, để sửa nội dung không làm đổi loại
+    const categories = [...new Set(['Nhật ký', 'Ghi chú', ...(n?.category ? [n.category] : [])])];
+    openModal(`<div class="p-6">
+        <h3 class="text-lg font-bold mb-4">${n ? 'Chỉnh sửa ghi chú' : 'Ghi chú mới'}</h3>
+        <form onsubmit="saveNoteForm(event, '${n ? n.id : ''}')" class="space-y-4">
+            <input required id="nf-t" value="${escapeHtml(n?.title)}" placeholder="Tiêu đề..." class="w-full px-3.5 py-2.5 ${field} text-sm">
+            <div class="grid grid-cols-2 gap-2">
+                <select id="nf-c" class="px-2 py-2 ${field} text-xs">${categories.map(c => `<option ${c === n?.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
+                <select id="nf-m" class="px-2 py-2 ${field} text-xs">${MOODS.map(m => `<option value="${m.val}" ${m.val === n?.mood ? 'selected' : ''}>${m.emoji} ${m.label}</option>`).join('')}</select>
+            </div>
+            <textarea required id="nf-b" rows="8" placeholder="Nội dung..." class="w-full px-3.5 py-2.5 ${field} text-sm">${escapeHtml(n?.content)}</textarea>
+            <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-500">Huỷ</button><button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${n ? 'Lưu thay đổi' : 'Lưu'}</button></div>
+        </form></div>`);
+}
+function saveNoteForm(e, noteId) {
+    e.preventDefault();
+    const value = id => document.getElementById(id).value;
+    const payload = { title: value('nf-t').trim(), category: value('nf-c'), mood: value('nf-m'), content: value('nf-b').trim() };
+    // Nếu ghi chú vừa bị xoá ở máy khác thì lưu thành ghi chú mới, để không mất chữ đang gõ
+    const old = state.notes.find(x => x.id === noteId);
+    if (old) Object.assign(old, payload);
+    else state.notes.unshift({ id: uid('n'), ...payload, date: toDateStr(), goalId: null, pinned: false });
+    saveState(); closeModal(); renderCurrentView();
+    showToast(old ? 'Đã cập nhật ghi chú' : 'Đã lưu ghi chú');
+}
 function confirmDeleteNote(id){ openConfirm({title:'Xoá ghi chú?',message:'Xoá vĩnh viễn ghi chú này?',onConfirm:()=>{state.notes=state.notes.filter(x=>x.id!==id); saveState(); renderCurrentView(); showToast('Đã xoá ghi chú','info');}}); }
 
 // =============================================================================
