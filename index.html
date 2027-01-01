@@ -50,7 +50,8 @@
         .rich ul { list-style: disc; padding-left: 1.4em; }
         .rich ol { list-style: decimal; padding-left: 1.6em; }
         .rich b { font-weight: 700; }
-        .rich a { color: #4F46E5; text-decoration: underline; }
+        /* Kẻ chân bằng viền: nếu dùng underline thì trình duyệt tưởng chữ đang bật Gạch chân */
+        .rich a { color: #4F46E5; text-decoration: none; border-bottom: 1px solid currentColor; cursor: pointer; }
         .dark .rich a { color: #A5B4FC; }
         .rich[data-empty]::before { content: attr(data-placeholder); color: #94A3B8; float: left; height: 0; pointer-events: none; }
         .rich-btn { width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; border-radius: 0.5rem; color: #64748B; }
@@ -456,7 +457,7 @@ function renderRichInput({ id, text = '', html = '', placeholder = '', label = '
             <button type="button" id="${id}-unlink" onclick="applyRichLink('${id}', true)" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20">Bỏ link</button>
         </div>
         <div id="${id}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${escapeHtml(label || placeholder)}" data-placeholder="${escapeHtml(placeholder)}" ${text ? '' : 'data-empty'}
-            oninput="richInput(this)" onpaste="richPaste(event)" ondrop="richPaste(event)" onkeydown="richKey(event, '${id}')" onfocus="document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'div')"
+            oninput="richInput(this)" onclick="richClick(event)" onpaste="richPaste(event)" ondrop="richPaste(event)" onkeydown="richKey(event, '${id}')" onfocus="document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'div')"
             class="rich px-3.5 py-2 ${textCls} outline-none overflow-y-auto" style="min-height:${minHeight}; max-height:45vh">${text ? richSource(text, html) : ''}</div>
     </div>`;
 }
@@ -481,6 +482,15 @@ function richPaste(e) {
     if (url && !getSelection().isCollapsed) document.execCommand('createLink', false, url);
     else if (html && !url) document.execCommand('insertHTML', false, cleanRich(html, true));
     else document.execCommand('insertText', false, text);
+}
+
+// Trong ô soạn thảo trình duyệt không tự mở link. Bôi đen chữ của link thì không mở.
+function richClick(e) {
+    const a = e.target.closest('a');
+    const url = a && getSelection().isCollapsed ? safeLink(a.getAttribute('href')) : '';
+    if (!url) return;
+    e.preventDefault();
+    window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function richKey(e, id) {
@@ -4503,7 +4513,7 @@ function setTaskFilter(key, val) {
 function setSelectedCalDate(ds) { selectedCalDate = ds; renderCurrentView(); }
 
 Object.assign(window, {
-    toggleNotePin, setNoteSearch, togglePausedTasks, richCommand, richInput, richPaste, richKey, richLinkKey, applyRichLink,
+    toggleNotePin, setNoteSearch, togglePausedTasks, richCommand, richInput, richClick, richPaste, richKey, richLinkKey, applyRichLink,
     switchTab, toggleTheme, toggleSidebarCollapse, toggleMobileDrawer,
     renderCurrentView, saveState,
     openInitialSetupModal, initWithBackup, initWithEmpty, initWithSample,
