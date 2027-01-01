@@ -46,6 +46,18 @@
         #vn-date-pop { position: fixed; z-index: 58; width: 272px; }
         #vn-date-pop .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
         #vn-date-pop [data-day] { height: 2rem; font-size: 0.75rem; }
+        .rich { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .rich ul { list-style: disc; padding-left: 1.4em; }
+        .rich ol { list-style: decimal; padding-left: 1.6em; }
+        .rich b { font-weight: 700; }
+        .rich a { color: #4F46E5; text-decoration: underline; }
+        .dark .rich a { color: #A5B4FC; }
+        .rich[data-empty]::before { content: attr(data-placeholder); color: #94A3B8; float: left; height: 0; pointer-events: none; }
+        .rich-btn { width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; border-radius: 0.5rem; color: #64748B; }
+        .rich-btn:hover { background: rgba(100, 116, 139, 0.15); }
+        .rich-btn[aria-pressed="true"] { background: rgba(79, 70, 229, 0.15); color: #4F46E5; }
+        .dark .rich-btn { color: #94A3B8; }
+        .dark .rich-btn[aria-pressed="true"] { background: rgba(129, 140, 248, 0.25); color: #C7D2FE; }
         .pomo-ring {
             transition: stroke-dashoffset 0.35s linear;
             transform: rotate(-90deg);
@@ -309,6 +321,249 @@ function escapeHtml(str) {
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[m]));
 }
+
+// =============================================================================
+// Ô SOẠN THẢO CÓ ĐỊNH DẠNG (ghi chú, công việc, mục tiêu)
+// Chữ thường vẫn nằm ở trường cũ (content/note/description) để tìm kiếm, lịch Google và
+// máy chạy bản cũ dùng được. Bản có định dạng nằm ở trường <tên>Html, và chỉ dùng khi còn
+// khớp với chữ thường; lệch nghĩa là chữ đã được sửa ở bản cũ.
+// =============================================================================
+const RICH_TAGS = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', UL: 'ul', OL: 'ol', LI: 'li' };
+const RICH_SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'TITLE', 'HEAD', 'IFRAME', 'OBJECT', 'SVG', 'MATH', 'TEXTAREA', 'SELECT', 'BUTTON']);
+const RICH_BLOCKS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'TABLE', 'TR', 'DT', 'DD']);
+
+function safeLink(raw) {
+    let url = String(raw || '').trim();
+    if (!url) return '';
+    if (/^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/.test(url)) url = 'mailto:' + url;
+    else if (!/^[a-z][a-z0-9+.-]*:/i.test(url) || /^[^/:]+\.[^/:]+:\d+/.test(url)) url = 'https://' + url;
+    try {
+        const u = new URL(url);
+        if (u.protocol === 'mailto:') return u.href;
+        return /^https?:$/.test(u.protocol) && /\.|^localhost$/.test(u.hostname) ? u.href : '';
+    } catch { return ''; }
+}
+
+// Dựng lại HTML từ đầu, chỉ giữ các thẻ cho phép. Chạy cả lúc lưu, dán và hiển thị.
+function cleanRich(html, pasted = false) {
+    const walk = (node, inLink) => [...node.childNodes].map(n => {
+        if (n.nodeType === 3) {
+            if (!pasted) return escapeHtml(n.data);
+            return /^\s*$/.test(n.data) && /\n/.test(n.data) ? '' : escapeHtml(n.data.replace(/[\t\r\n ]+/g, ' '));
+        }
+        if (n.nodeType !== 1) return '';
+        const name = n.nodeName.toUpperCase();
+        if (RICH_SKIP.has(name)) return '';
+        if (name === 'BR') return '<br>';
+        const href = name === 'A' && !inLink ? safeLink(n.getAttribute('href')) : '';
+        let inner = walk(n, inLink || !!href);
+        const css = n.style || {};
+        const wrap = tag => { if (inner) inner = `<${tag}>${inner}</${tag}>`; };
+        if (RICH_BLOCKS.has(name)) return `<div>${inner || '<br>'}</div>`;
+        if (href) return inner ? `<a href="${escapeHtml(href)}">${inner}</a>` : '';
+        const tag = RICH_TAGS[name];
+        if (tag && tag.length > 1) return inner || tag === 'li' ? `<${tag}>${inner}</${tag}>` : '';
+        // Google Docs bọc cả bài trong <b style="font-weight:normal">, nên kiểu chữ ghi trong style được ưu tiên
+        const weight = css.fontWeight;
+        if (weight ? weight === 'bold' || weight === 'bolder' || Number(weight) >= 600 : tag === 'b') wrap('b');
+        if (css.fontStyle ? css.fontStyle === 'italic' : tag === 'i') wrap('i');
+        if (tag === 'u' || /underline/.test(css.textDecorationLine || css.textDecoration || '')) wrap('u');
+        return inner;
+    }).join('');
+    return walk(new DOMParser().parseFromString(`<body>${html || ''}`, 'text/html').body, false);
+}
+
+function richToText(html) {
+    let out = '', mark = -1;
+    const nl = () => { if (out && !out.endsWith('\n') && out.length !== mark) out += '\n'; };
+    const walk = (node, depth) => node.childNodes.forEach(n => {
+        if (n.nodeType === 3) { out += n.data; return; }
+        if (n.nodeName === 'BR') { out += '\n'; return; }
+        const isList = /^[OU]L$/.test(n.nodeName), block = isList || /^(DIV|LI)$/.test(n.nodeName);
+        if (block) nl();
+        if (n.nodeName === 'LI') {
+            const num = n.parentNode.nodeName === 'OL' ? [...n.parentNode.children].filter(x => x.nodeName === 'LI').indexOf(n) + 1 + '.' : '-';
+            out += '  '.repeat(Math.max(0, depth - 1)) + num + ' ';
+            mark = out.length;
+        }
+        const from = out.length;
+        walk(n, depth + (isList ? 1 : 0));
+        if (n.nodeName === 'A') {
+            const href = n.getAttribute('href'), label = out.slice(from).trim();
+            if (safeLink(label) !== href) out += ` (${href.replace(/^mailto:/, '')})`;
+        }
+        if (block) nl();
+    });
+    walk(new DOMParser().parseFromString(`<body>${html || ''}`, 'text/html').body, 0);
+    return out.replace(/\u00a0/g, ' ').trim();
+}
+
+const textToRich = text => String(text || '').split(/\r?\n/).map(l => `<div>${escapeHtml(l) || '<br>'}</div>`).join('');
+
+// HTML an toàn để hiện hoặc đưa vào ô soạn thảo
+function richSource(text, html) {
+    if (html) {
+        const clean = cleanRich(html);
+        if (richToText(clean) === String(text || '').trim()) return clean;
+    }
+    return textToRich(text);
+}
+
+// Dùng khi hiển thị: link bấm mở được, kể cả địa chỉ gõ thường
+function richView(text, html) {
+    const body = new DOMParser().parseFromString(`<body>${richSource(text, html)}`, 'text/html').body;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), texts = [];
+    while (walker.nextNode()) if (!walker.currentNode.parentElement.closest('a')) texts.push(walker.currentNode);
+    texts.forEach(t => {
+        const parts = t.data.split(/(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]}])/i);
+        if (parts.length < 2) return;
+        t.replaceWith(...parts.map((p, i) => {
+            const href = i % 2 ? safeLink(p) : '';
+            if (!href) return p;
+            const a = body.ownerDocument.createElement('a');
+            a.setAttribute('href', href); a.textContent = p;
+            return a;
+        }));
+    });
+    body.querySelectorAll('a').forEach(a => {
+        a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
+        a.setAttribute('onclick', 'event.stopPropagation()');
+    });
+    return body.innerHTML;
+}
+
+const RICH_BUTTONS = [
+    ['bold', 'In đậm (Ctrl+B)', '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>'],
+    ['italic', 'In nghiêng (Ctrl+I)', '<path d="M19 4h-9M14 20H5M15 4 9 20"/>'],
+    ['underline', 'Gạch chân (Ctrl+U)', '<path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/>'],
+    null,
+    ['insertOrderedList', 'Danh sách đánh số', '<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>'],
+    ['insertUnorderedList', 'Danh sách gạch đầu dòng', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],
+    null,
+    ['link', 'Chèn link (Ctrl+K)', '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'],
+    ['clear', 'Xoá định dạng phần đang bôi đen', '<path d="M4 7V4h16v3M5 20h6M13 4 8 20M15 15l5 5M20 15l-5 5"/>']
+];
+
+function renderRichInput({ id, text = '', html = '', placeholder = '', label = '', minHeight = '4rem', textCls = 'text-xs' }) {
+    return `<div class="rich-field rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-indigo-500" data-rich="${id}">
+        <div class="flex flex-wrap items-center gap-0.5 px-1.5 py-1 border-b border-slate-200 dark:border-slate-700" role="toolbar" aria-label="Định dạng chữ">
+            ${RICH_BUTTONS.map(b => b ? `<button type="button" data-cmd="${b[0]}" title="${b[1]}" aria-label="${b[1]}" onmousedown="event.preventDefault()" onclick="richCommand('${id}', '${b[0]}')" class="rich-btn"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b[2]}</svg></button>` : '<span class="w-px h-4 mx-1 bg-slate-300 dark:bg-slate-600"></span>').join('')}
+        </div>
+        <div id="${id}-link" class="hidden items-center gap-1.5 px-2 py-1.5 border-b border-slate-200 dark:border-slate-700">
+            <input id="${id}-url" type="text" inputmode="url" autocomplete="off" placeholder="Dán địa chỉ link" aria-label="Địa chỉ link" onkeydown="richLinkKey(event, '${id}')" class="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs outline-none">
+            <button type="button" onclick="applyRichLink('${id}')" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Áp dụng</button>
+            <button type="button" id="${id}-unlink" onclick="applyRichLink('${id}', true)" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20">Bỏ link</button>
+        </div>
+        <div id="${id}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${escapeHtml(label || placeholder)}" data-placeholder="${escapeHtml(placeholder)}" ${text ? '' : 'data-empty'}
+            oninput="richInput(this)" onpaste="richPaste(event)" ondrop="richPaste(event)" onkeydown="richKey(event, '${id}')" onfocus="document.execCommand('styleWithCSS', false, false); document.execCommand('defaultParagraphSeparator', false, 'div')"
+            class="rich px-3.5 py-2 ${textCls} outline-none overflow-y-auto" style="min-height:${minHeight}; max-height:45vh">${text ? richSource(text, html) : ''}</div>
+    </div>`;
+}
+
+// { text, html }: html để trống khi không có định dạng nào
+function readRichInput(id) {
+    const html = cleanRich(document.getElementById(id).innerHTML);
+    return { text: richToText(html), html: /<(b|i|u|a|ul|ol)[ >]/.test(html) ? html : '' };
+}
+
+function richInput(el) {
+    el.toggleAttribute('data-empty', !el.textContent.trim() && !el.querySelector('li') && el.querySelectorAll('div, br').length < 2);
+}
+
+function richPaste(e) {
+    const data = e.clipboardData || e.dataTransfer;
+    if (e.type === 'drop' && !data.types.includes('text/html')) return;
+    e.preventDefault();
+    if (e.type === 'drop') return;
+    const html = data.getData('text/html'), text = data.getData('text/plain');
+    const url = /^\S+$/.test(text.trim()) && /^https?:/i.test(text.trim()) ? safeLink(text) : '';
+    if (url && !getSelection().isCollapsed) document.execCommand('createLink', false, url);
+    else if (html && !url) document.execCommand('insertHTML', false, cleanRich(html, true));
+    else document.execCommand('insertText', false, text);
+}
+
+function richKey(e, id) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k') return;
+    e.preventDefault();
+    richCommand(id, 'link');
+}
+
+let richRange = null; // phần đang chọn, giữ lại trong lúc gõ địa chỉ link
+
+function richCommand(id, cmd) {
+    const el = document.getElementById(id);
+    const sel = getSelection();
+    if (!sel.rangeCount || !el.contains(sel.anchorNode)) {
+        el.focus();
+        sel.selectAllChildren(el); sel.collapseToEnd();
+    }
+    if (cmd === 'link') return openRichLink(id);
+    if (cmd === 'clear') {
+        document.execCommand('removeFormat'); document.execCommand('unlink');
+        for (const list of ['insertOrderedList', 'insertUnorderedList']) if (document.queryCommandState(list)) document.execCommand(list);
+    } else document.execCommand(cmd);
+    richInput(el); updateRichButtons();
+}
+
+function currentRichLink(el) {
+    const n = getSelection().anchorNode;
+    const a = (n?.nodeType === 1 ? n : n?.parentElement)?.closest('a');
+    return a && el.contains(a) ? a : null;
+}
+
+function openRichLink(id) {
+    const el = document.getElementById(id), row = document.getElementById(`${id}-link`), input = document.getElementById(`${id}-url`);
+    if (row.classList.contains('flex')) return closeRichLink(id);
+    const sel = getSelection(), a = currentRichLink(el);
+    if (a) sel.selectAllChildren(a);
+    richRange = sel.getRangeAt(0).cloneRange();
+    const picked = sel.toString().trim();
+    input.value = a ? a.getAttribute('href') : /^(https?:\/\/|www\.)\S+$/i.test(picked) ? picked : '';
+    input.classList.remove('border-rose-400');
+    document.getElementById(`${id}-unlink`).classList.toggle('hidden', !a);
+    row.classList.replace('hidden', 'flex');
+    input.focus(); input.select();
+}
+
+function closeRichLink(id) {
+    document.getElementById(`${id}-link`).classList.replace('flex', 'hidden');
+    const el = document.getElementById(id), sel = getSelection();
+    el.focus();
+    if (richRange && el.contains(richRange.startContainer)) { sel.removeAllRanges(); sel.addRange(richRange); }
+    richRange = null;
+}
+
+function applyRichLink(id, remove = false) {
+    const input = document.getElementById(`${id}-url`), url = safeLink(input.value);
+    if (!remove && !url) {
+        input.classList.add('border-rose-400'); input.focus();
+        return showToast('Địa chỉ link chưa đúng, ví dụ: shopee.vn/abc', 'error');
+    }
+    const typed = input.value.trim();
+    closeRichLink(id);
+    if (remove) document.execCommand('unlink');
+    else if (getSelection().isCollapsed) document.execCommand('insertHTML', false, `<a href="${escapeHtml(url)}">${escapeHtml(typed)}</a>&nbsp;`);
+    else document.execCommand('createLink', false, url);
+    if (!getSelection().isCollapsed) getSelection().collapseToEnd();
+    richInput(document.getElementById(id)); updateRichButtons();
+}
+
+function richLinkKey(e, id) {
+    if (e.key === 'Enter') { e.preventDefault(); applyRichLink(id); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeRichLink(id); }
+}
+
+function updateRichButtons() {
+    const n = getSelection().anchorNode;
+    const el = (n?.nodeType === 1 ? n : n?.parentElement)?.closest('[contenteditable].rich');
+    if (!el) return;
+    document.querySelectorAll(`[data-rich="${el.id}"] [data-cmd]`).forEach(b => {
+        const cmd = b.dataset.cmd;
+        if (cmd === 'clear') return;
+        b.setAttribute('aria-pressed', cmd === 'link' ? !!currentRichLink(el) : document.queryCommandState(cmd));
+    });
+}
+document.addEventListener('selectionchange', updateRichButtons);
 
 function toDateStr(date = new Date()) {
     const y = date.getFullYear();
@@ -1955,7 +2210,7 @@ function renderTaskRow(t) {
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${paused ? 'bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${statusLbl}</span>
                 ${!done && !paused && (t.startDate || t.dueDate) ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${rs.cls}">${escapeHtml(rs.label)}</span>` : ''}
             </div>
-            ${t.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${escapeHtml(t.note)}</p>` : ''}
+            ${t.note ? `<div class="rich text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${richView(t.note, t.noteHtml)}</div>` : ''}
             <div class="flex flex-wrap items-center gap-2 mt-2">
                 <span class="text-[11px] text-slate-400 inline-flex items-center gap-1">${ICONS.calendar} ${escapeHtml(formatDateRangeVN(t.startDate, t.dueDate, t.startTime, t.endTime))}</span>
                 ${goalBadgeHtml(t.goalId, true)}
@@ -1970,40 +2225,61 @@ function renderTaskRow(t) {
     </div>`;
 }
 
+function renderKanbanCard(t) {
+    const priCls = t.priority === 'high' ? 'bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300' : t.priority === 'medium' ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500';
+    const priLbl = t.priority === 'high' ? 'Cao' : t.priority === 'medium' ? 'TB' : 'Thấp';
+    return `<div draggable="true" ondragstart="handleKanbanDragStart(event, '${t.id}')" class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/70 rounded-xl p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-indigo-300 transition-colors">
+        <div class="flex items-start justify-between gap-2 mb-1.5">
+            <button onclick="openTaskModal('${t.id}')" class="text-xs font-bold text-left ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(t.title)}</button>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${priCls}">${priLbl}</span>
+        </div>
+        <p class="text-[10px] text-slate-400 mb-2">${escapeHtml(formatDateRangeVN(t.startDate, t.dueDate, t.startTime, t.endTime))}</p>
+        <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">${goalBadgeHtml(t.goalId, true)}</div>
+            <button onclick="toggleTaskDone('${t.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 text-slate-600 dark:text-slate-300 shrink-0">${t.status === 'done' ? 'Mở lại' : 'Xong'}</button>
+        </div>
+    </div>`;
+}
+
+let pausedOpen = false;
+function togglePausedTasks() {
+    pausedOpen = !pausedOpen;
+    renderCurrentView();
+    document.querySelector('[aria-controls="paused-tasks"]')?.focus({ preventScroll: true });
+}
+
 function viewTasks() {
     const tasks = getFilteredTasks();
     const selCls = 'px-3 py-2 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500';
 
     let bodyHtml = '';
     if (taskViewMode === 'kanban') {
-        const cols = Object.entries(TASK_STATUS).map(([status, v]) => ({ status, title: v.label, dot: v.dot }));
-        bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">${cols.map(col => {
-            const cTasks = tasks.filter(t => t.status === col.status);
-            return `<div class="bg-slate-100/70 dark:bg-slate-800/40 rounded-2xl p-3.5 border border-slate-200/60 dark:border-slate-700/60 min-h-[260px] transition-colors"
-                ondragover="event.preventDefault(); this.classList.add('drag-over')"
-                ondragleave="this.classList.remove('drag-over')"
-                ondrop="handleKanbanDrop(event, '${col.status}')">
+        const drop = status => `ondragover="event.preventDefault(); this.classList.add('drag-over')"
+                ondragleave="if (!this.contains(event.relatedTarget)) this.classList.remove('drag-over')"
+                ondrop="handleKanbanDrop(event, '${status}')"`;
+        const heading = v => `<span class="w-2 h-2 rounded-full ${v.dot}"></span><span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">${v.label}</span>`;
+        const count = n => `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#1E293B] text-slate-500">${n}</span>`;
+        const empty = `<p class="text-[11px] text-slate-400 text-center py-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">Kéo việc vào đây</p>`;
+        const box = 'bg-slate-100/70 dark:bg-slate-800/40 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 transition-colors';
+        // Tạm dừng nằm ngoài luồng làm việc nên để thành thanh sổ ra ở dưới bảng
+        const paused = tasks.filter(t => t.status === 'paused');
+        const open = pausedOpen || taskFilters.status === 'paused';
+        bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-3 gap-4">${['todo', 'in_progress', 'done'].map(status => {
+            const cTasks = tasks.filter(t => t.status === status);
+            return `<div class="${box} p-3.5 min-h-[260px]" ${drop(status)}>
                 <div class="flex items-center justify-between mb-3 px-1">
-                    <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full ${col.dot}"></span><h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">${col.title}</h3></div>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-[#1E293B] text-slate-500">${cTasks.length}</span>
+                    <h3 class="flex items-center gap-2">${heading(TASK_STATUS[status])}</h3>${count(cTasks.length)}
                 </div>
-                <div class="space-y-2.5">${cTasks.length === 0 ? `<p class="text-[11px] text-slate-400 text-center py-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">Kéo việc vào đây</p>` : cTasks.map(t => {
-                    const priCls = t.priority === 'high' ? 'bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300' : t.priority === 'medium' ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500';
-                    const priLbl = t.priority === 'high' ? 'Cao' : t.priority === 'medium' ? 'TB' : 'Thấp';
-                    return `<div draggable="true" ondragstart="handleKanbanDragStart(event, '${t.id}')" class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/70 rounded-xl p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-indigo-300 transition-colors">
-                        <div class="flex items-start justify-between gap-2 mb-1.5">
-                            <button onclick="openTaskModal('${t.id}')" class="text-xs font-bold text-left ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(t.title)}</button>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${priCls}">${priLbl}</span>
-                        </div>
-                        <p class="text-[10px] text-slate-400 mb-2">${escapeHtml(formatDateRangeVN(t.startDate, t.dueDate, t.startTime, t.endTime))}</p>
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">${goalBadgeHtml(t.goalId, true)}</div>
-                            <button onclick="toggleTaskDone('${t.id}')" class="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 text-slate-600 dark:text-slate-300 shrink-0">${t.status === 'done' ? 'Mở lại' : 'Xong'}</button>
-                        </div>
-                    </div>`;
-                }).join('')}</div>
+                <div class="space-y-2.5">${cTasks.map(renderKanbanCard).join('') || empty}</div>
             </div>`;
-        }).join('')}</div>`;
+        }).join('')}</div>
+        <div class="${box} mt-4" ${drop('paused')}>
+            <button type="button" onclick="togglePausedTasks()" aria-expanded="${open}" aria-controls="paused-tasks" class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                <span class="flex items-center gap-2">${heading(TASK_STATUS.paused)}</span>
+                <span class="flex items-center gap-2">${count(paused.length)}<span class="text-slate-400 transition-transform ${open ? '-rotate-90' : 'rotate-90'}">${ICONS.chevRight}</span></span>
+            </button>
+            <div id="paused-tasks" class="px-3.5 pb-3.5 ${open ? '' : 'hidden'}">${paused.length ? `<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">${paused.map(renderKanbanCard).join('')}</div>` : empty}</div>
+        </div>`;
     } else if (taskFilters.groupByGoal) {
         const groups = state.goals.map(g => ({ goal: g, list: tasks.filter(t => t.goalId === g.id) })).filter(gr => gr.list.length > 0);
         const unlinked = tasks.filter(t => !getGoalById(t.goalId));
@@ -2161,7 +2437,7 @@ function openTaskModal(taskId = null, defaultGoalId = null, defaultDate = '') {
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Ghi chú</label>
-                <textarea id="tf-note" rows="2" placeholder="Chi tiết hoặc đầu việc con..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(t?.note || '')}</textarea>
+                ${renderRichInput({ id: 'tf-note', text: t?.note, html: t?.noteHtml, label: 'Ghi chú', placeholder: 'Chi tiết hoặc đầu việc con...' })}
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -2262,9 +2538,11 @@ function saveTaskForm(e, taskId) {
         showToast('Giờ kết thúc phải sau giờ bắt đầu!', 'error');
         return;
     }
+    const note = readRichInput('tf-note');
     const payload = {
         title,
-        note: document.getElementById('tf-note').value.trim(),
+        note: note.text,
+        noteHtml: note.html,
         priority: document.getElementById('tf-priority').value,
         status: document.getElementById('tf-status').value,
         startDate: startRes.value,
@@ -2331,7 +2609,7 @@ function viewGoals() {
                             </div>
                         </div>
                         <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">${escapeHtml(g.title)}</h3>
-                        ${g.description ? `<p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">${escapeHtml(g.description)}</p>` : `<div class="mb-3"></div>`}
+                        ${g.description ? `<div class="rich text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">${richView(g.description, g.descriptionHtml)}</div>` : `<div class="mb-3"></div>`}
                     </div>
                     <div class="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <div class="flex items-center justify-between text-xs">
@@ -2447,7 +2725,7 @@ function openGoalModal(goalId = null) {
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Mô tả chi tiết</label>
-                <textarea id="gf-desc" rows="2" placeholder="Lý do &amp; tiêu chí hoàn thành..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">${escapeHtml(g?.description || '')}</textarea>
+                ${renderRichInput({ id: 'gf-desc', text: g?.description, html: g?.descriptionHtml, label: 'Mô tả chi tiết', placeholder: 'Lý do & tiêu chí hoàn thành...' })}
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-slate-500">Huỷ</button>
@@ -2473,6 +2751,7 @@ function saveGoalForm(e, goalId) {
         return;
     }
     const color = document.querySelector('input[name="gf-color"]:checked')?.value || GOAL_COLORS[0];
+    const desc = readRichInput('gf-desc');
     const payload = {
         title,
         category: document.getElementById('gf-cat').value,
@@ -2480,7 +2759,8 @@ function saveGoalForm(e, goalId) {
         color,
         startDate: startRes.value,
         deadline: endRes.value,
-        description: document.getElementById('gf-desc').value.trim()
+        description: desc.text,
+        descriptionHtml: desc.html
     };
     if (goalId) {
         const idx = state.goals.findIndex(x => x.id === goalId);
@@ -2552,7 +2832,7 @@ function openGoalDetailModal(goalId) {
                 </div>
                 <h3 class="text-xl font-extrabold text-slate-900 dark:text-white leading-tight">${escapeHtml(g.title)}</h3>
                 <p class="text-xs text-slate-400 mt-1 inline-flex items-center gap-1">${ICONS.calendar} ${escapeHtml(formatDateRangeVN(g.startDate, g.deadline))}</p>
-                ${g.description ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">${escapeHtml(g.description)}</p>` : ''}
+                ${g.description ? `<div class="rich text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">${richView(g.description, g.descriptionHtml)}</div>` : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
                 <button onclick="openGoalModal('${g.id}')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-500" title="Chỉnh sửa">${ICONS.edit}</button>
@@ -3967,7 +4247,7 @@ function viewNotes() {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${list.map(n=>{
             const mood = MOODS.find(m=>m.val===n.mood)||MOODS[0];
             return `<div class="bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-                <div><div class="flex justify-between mb-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800">${mood.emoji} ${escapeHtml(n.category)}</span><div class="flex gap-1"><button onclick="openNoteModal('${n.id}')" class="p-1 text-slate-400 hover:text-indigo-500" title="Sửa" aria-label="Sửa ghi chú">${ICONS.edit}</button><button onclick="confirmDeleteNote('${n.id}')" class="p-1 text-slate-400 hover:text-rose-500" title="Xoá" aria-label="Xoá ghi chú">${ICONS.trash}</button></div></div><h4 class="font-bold mb-1.5">${escapeHtml(n.title)}</h4><p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeHtml(n.content)}</p></div>
+                <div><div class="flex justify-between mb-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800">${mood.emoji} ${escapeHtml(n.category)}</span><div class="flex gap-1"><button onclick="openNoteModal('${n.id}')" class="p-1 text-slate-400 hover:text-indigo-500" title="Sửa" aria-label="Sửa ghi chú">${ICONS.edit}</button><button onclick="confirmDeleteNote('${n.id}')" class="p-1 text-slate-400 hover:text-rose-500" title="Xoá" aria-label="Xoá ghi chú">${ICONS.trash}</button></div></div><h4 class="font-bold mb-1.5">${escapeHtml(n.title)}</h4><div class="rich text-sm text-slate-600 dark:text-slate-300">${richView(n.content, n.contentHtml)}</div></div>
                 <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center"><span class="text-[11px] text-slate-400">${formatDateVN(n.date)}</span>${goalBadgeHtml(n.goalId,true)}</div>
             </div>`;
         }).join('')||`<p class="text-sm text-slate-400">Chưa có ghi chú nào.</p>`}</div>
@@ -3986,14 +4266,16 @@ function openNoteModal(noteId = '') {
                 <select id="nf-c" class="px-2 py-2 ${field} text-xs">${categories.map(c => `<option ${c === n?.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select>
                 <select id="nf-m" class="px-2 py-2 ${field} text-xs">${MOODS.map(m => `<option value="${m.val}" ${m.val === n?.mood ? 'selected' : ''}>${m.emoji} ${m.label}</option>`).join('')}</select>
             </div>
-            <textarea required id="nf-b" rows="8" placeholder="Nội dung..." class="w-full px-3.5 py-2.5 ${field} text-sm">${escapeHtml(n?.content)}</textarea>
+            ${renderRichInput({ id: 'nf-b', text: n?.content, html: n?.contentHtml, label: 'Nội dung', placeholder: 'Nội dung...', minHeight: '11rem', textCls: 'text-sm' })}
             <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-500">Huỷ</button><button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${n ? 'Lưu thay đổi' : 'Lưu'}</button></div>
         </form></div>`);
 }
 function saveNoteForm(e, noteId) {
     e.preventDefault();
     const value = id => document.getElementById(id).value;
-    const payload = { title: value('nf-t').trim(), category: value('nf-c'), mood: value('nf-m'), content: value('nf-b').trim() };
+    const body = readRichInput('nf-b');
+    if (!body.text) { showToast('Ghi chú chưa có nội dung', 'error'); return document.getElementById('nf-b').focus(); }
+    const payload = { title: value('nf-t').trim(), category: value('nf-c'), mood: value('nf-m'), content: body.text, contentHtml: body.html };
     // Nếu ghi chú vừa bị xoá ở máy khác thì lưu thành ghi chú mới, để không mất chữ đang gõ
     const old = state.notes.find(x => x.id === noteId);
     if (old) Object.assign(old, payload);
@@ -4195,6 +4477,7 @@ function setTaskFilter(key, val) {
 function setSelectedCalDate(ds) { selectedCalDate = ds; renderCurrentView(); }
 
 Object.assign(window, {
+    togglePausedTasks, richCommand, richInput, richPaste, richKey, richLinkKey, applyRichLink,
     switchTab, toggleTheme, toggleSidebarCollapse, toggleMobileDrawer,
     renderCurrentView, saveState,
     openInitialSetupModal, initWithBackup, initWithEmpty, initWithSample,
