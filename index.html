@@ -42,20 +42,14 @@
             border: 2px dashed #4F46E5 !important;
             background-color: rgba(79, 70, 229, 0.06) !important;
         }
+        /* Khung bảng chọn ngày viết sẵn ở đây vì Tailwind tạo lớp mới trễ một nhịp, lúc đó đã đo xong vị trí. */
+        #vn-date-pop { position: fixed; z-index: 58; width: 272px; }
+        #vn-date-pop .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+        #vn-date-pop [data-day] { height: 2rem; font-size: 0.75rem; }
         .pomo-ring {
             transition: stroke-dashoffset 0.35s linear;
             transform: rotate(-90deg);
             transform-origin: 50% 50%;
-        }
-        .vn-date-picker-overlay::-webkit-calendar-picker-indicator {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0;
-            cursor: pointer;
-            margin: 0;
-            padding: 0;
         }
     </style>
 </head>
@@ -421,9 +415,7 @@ function formatDateTypingVN(raw, isDeleting = false) {
 function setVNDateInput(id, iso = '') {
     const disp = document.getElementById(`${id}-display`);
     const hidden = document.getElementById(id);
-    const picker = document.getElementById(`${id}-picker`);
     if (hidden) hidden.value = iso || '';
-    if (picker) picker.value = iso || '';
     if (disp) {
         disp.value = iso ? formatDateVN(iso) : '';
         disp.classList.remove('border-rose-400', 'dark:border-rose-500');
@@ -449,18 +441,15 @@ function handleVNDateInput(e, id, onChangeFn = null) {
     if (formatted !== disp.value) disp.value = formatted;
 
     const hidden = document.getElementById(id);
-    const picker = document.getElementById(`${id}-picker`);
     const raw = disp.value.trim();
 
     if (!raw) {
         if (hidden) hidden.value = '';
-        if (picker) picker.value = '';
         disp.classList.remove('border-rose-400', 'dark:border-rose-500');
     } else {
         const iso = parseDateVNToISO(raw);
         if (iso) {
             if (hidden) hidden.value = iso;
-            if (picker) picker.value = iso;
             disp.classList.remove('border-rose-400', 'dark:border-rose-500');
         } else {
             if (hidden) hidden.value = '';
@@ -472,19 +461,16 @@ function handleVNDateInput(e, id, onChangeFn = null) {
 function handleVNDateBlur(id, onChangeFn = null) {
     const disp = document.getElementById(`${id}-display`);
     const hidden = document.getElementById(id);
-    const picker = document.getElementById(`${id}-picker`);
     if (!disp) return;
     const raw = disp.value.trim();
     if (!raw) {
         if (hidden) hidden.value = '';
-        if (picker) picker.value = '';
         disp.classList.remove('border-rose-400', 'dark:border-rose-500');
     } else {
         const iso = parseDateVNToISO(raw);
         if (iso) {
             disp.value = formatDateVN(iso);
             if (hidden) hidden.value = iso;
-            if (picker) picker.value = iso;
             disp.classList.remove('border-rose-400', 'dark:border-rose-500');
         } else {
             if (hidden) hidden.value = '';
@@ -494,11 +480,115 @@ function handleVNDateBlur(id, onChangeFn = null) {
     if (onChangeFn && typeof window[onChangeFn] === 'function') window[onChangeFn]();
 }
 
-function handleVNDatePickerChange(id, onChangeFn = null) {
-    const picker = document.getElementById(`${id}-picker`);
-    setVNDateInput(id, picker?.value || '');
+// Bảng chọn ngày riêng: bảng của trình duyệt xếp tuần theo ngôn ngữ máy, trang web không đổi được sang T2.
+let dismissedByTap = false;
+let vnPicker = null; // { id, onChangeFn, required, year, month }
+
+function toggleVNDatePicker(id, onChangeFn = null, required = false) {
+    if (vnPicker?.id === id) return closeVNDatePicker();
+    closeVNDatePicker();
+    const d = parseLocalDate(document.getElementById(id)?.value) || new Date();
+    vnPicker = { id, onChangeFn, required, year: d.getFullYear(), month: d.getMonth() };
+    const el = document.createElement('div');
+    el.id = 'vn-date-pop';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Chọn ngày');
+    el.className = 'p-3 rounded-2xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 shadow-2xl text-slate-800 dark:text-slate-100 select-none';
+    document.body.appendChild(el);
+    drawVNDatePicker();
+    new ResizeObserver(placeVNDatePicker).observe(el);
+    (el.querySelector('[data-selected]') || el.querySelector('[data-today]') || el.querySelector('[data-day]')).focus({ preventScroll: true });
+}
+
+function closeVNDatePicker(refocus = false) {
+    if (!vnPicker) return;
+    const { id } = vnPicker;
+    vnPicker = null;
+    document.getElementById('vn-date-pop')?.remove();
+    const btn = document.getElementById(`${id}-btn`);
+    btn?.setAttribute('aria-expanded', 'false');
+    if (refocus) btn?.focus({ preventScroll: true });
+}
+
+function drawVNDatePicker() {
+    const el = document.getElementById('vn-date-pop');
+    const { id, year, month, required } = vnPicker;
+    const today = toDateStr(), selected = document.getElementById(id)?.value || '';
+    const first = new Date(year, month, 1);
+    const start = addDays(toDateStr(first), -((first.getDay() + 6) % 7)); // lùi về thứ 2
+    const nav = (step, label, icon) => `<button type="button" onclick="moveVNDatePicker(${step})" aria-label="${label}" title="${label}" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">${icon}</button>`;
+    const days = Array.from({ length: 42 }, (_, i) => addDays(start, i)).map(ds => {
+        const inMonth = Number(ds.slice(5, 7)) === month + 1;
+        const cls = ds === selected ? 'bg-indigo-600 text-white font-bold'
+            : `${inMonth ? '' : 'text-slate-400 dark:text-slate-500'} ${ds === today ? 'ring-1 ring-inset ring-indigo-500 font-bold' : ''} hover:bg-slate-100 dark:hover:bg-slate-700`;
+        return `<button type="button" data-day="${ds}" ${ds === selected ? 'data-selected aria-pressed="true"' : ''} ${ds === today ? 'data-today' : ''} aria-label="${formatDateVN(ds)}" onclick="pickVNDate('${ds}')" class="h-8 rounded-lg text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${cls}">${Number(ds.slice(8))}</button>`;
+    }).join('');
+    el.innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex">${nav(-12, 'Năm trước', '«')}${nav(-1, 'Tháng trước', ICONS.chevLeft)}</div>
+            <span class="text-xs font-bold" aria-live="polite">Tháng ${month + 1}, ${year}</span>
+            <div class="flex">${nav(1, 'Tháng sau', ICONS.chevRight)}${nav(12, 'Năm sau', '»')}</div>
+        </div>
+        <div class="grid grid-cols-7 gap-0.5 mb-1 text-center text-[10px] font-bold text-slate-400">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<span>${x}</span>`).join('')}</div>
+        <div class="grid grid-cols-7 gap-0.5">${days}</div>
+        <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+            ${required ? '<span></span>' : `<button type="button" onclick="pickVNDate('')" class="px-2 py-1 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">Xoá ngày</button>`}
+            <button type="button" onclick="pickVNDate('${today}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/20">Hôm nay</button>
+        </div>`;
+    document.getElementById(`${id}-btn`).setAttribute('aria-expanded', 'true');
+    placeVNDatePicker();
+}
+
+function placeVNDatePicker() {
+    if (!vnPicker) return;
+    const el = document.getElementById('vn-date-pop'), btn = document.getElementById(`${vnPicker.id}-btn`);
+    if (!btn) return closeVNDatePicker();
+    const r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    const top = r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : r.top - 6 - h;
+    el.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + 'px';
+    el.style.left = Math.max(8, Math.min(r.right - w, document.documentElement.clientWidth - w - 8)) + 'px';
+}
+
+function moveVNDatePicker(step) {
+    const d = new Date(vnPicker.year, vnPicker.month + step, 1);
+    const label = document.activeElement?.getAttribute('aria-label');
+    vnPicker.year = d.getFullYear(); vnPicker.month = d.getMonth();
+    drawVNDatePicker();
+    document.querySelector(`#vn-date-pop [aria-label="${label}"]`)?.focus({ preventScroll: true });
+}
+
+function pickVNDate(iso) {
+    const { id, onChangeFn } = vnPicker;
+    setVNDateInput(id, iso);
+    closeVNDatePicker(true);
     if (onChangeFn && typeof window[onChangeFn] === 'function') window[onChangeFn]();
 }
+
+document.addEventListener('pointerdown', e => {
+    dismissedByTap = false;
+    if (!vnPicker || e.target.closest(`#vn-date-pop, #${CSS.escape(vnPicker.id)}-btn`)) return;
+    closeVNDatePicker();
+    dismissedByTap = true;
+}, true);
+// Bấm ra nền chỉ đóng bảng lịch, không đóng luôn biểu mẫu đang nhập dở.
+document.addEventListener('click', e => {
+    if (dismissedByTap && /^(sub)?modal-overlay$/.test(e.target.id)) e.stopPropagation();
+    dismissedByTap = false;
+}, true);
+document.addEventListener('scroll', placeVNDatePicker, true);
+window.addEventListener('resize', placeVNDatePicker);
+document.addEventListener('keydown', e => {
+    if (!vnPicker) return;
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); return closeVNDatePicker(true); }
+    const cur = document.activeElement?.dataset?.day;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!cur || !step) return;
+    e.preventDefault();
+    const next = addDays(cur, step);
+    vnPicker.year = Number(next.slice(0, 4)); vnPicker.month = Number(next.slice(5, 7)) - 1;
+    drawVNDatePicker();
+    document.querySelector(`#vn-date-pop [data-day="${next}"]`)?.focus({ preventScroll: true });
+}, true);
 
 function renderVNDateInput({ id, value = '', required = false, onChange = '', inputClass = '' }) {
     const displayVal = value ? formatDateVN(value) : '';
@@ -511,14 +601,8 @@ function renderVNDateInput({ id, value = '', required = false, onChange = '', in
             oninput="handleVNDateInput(event, '${id}', ${cbArg})"
             onblur="handleVNDateBlur('${id}', ${cbArg})"
             class="${baseCls} pr-9 tabular-nums outline-none focus:ring-2 focus:ring-indigo-500">
-        <div class="absolute right-1.5 inset-y-1 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors cursor-pointer" title="Chọn từ lịch">
-            <span class="pointer-events-none">${ICONS.calendar}</span>
-            <input type="date" id="${id}-picker" tabindex="-1" value="${escapeHtml(value)}"
-                aria-label="Chọn ngày từ lịch"
-                onchange="handleVNDatePickerChange('${id}', ${cbArg})"
-                onclick="try{if(this.showPicker)this.showPicker();}catch(e){}"
-                class="vn-date-picker-overlay absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-        </div>
+        <button type="button" id="${id}-btn" onclick="toggleVNDatePicker('${id}', ${cbArg}, ${required})" aria-haspopup="dialog" aria-expanded="false" aria-label="Chọn ngày từ lịch" title="Chọn từ lịch"
+            class="absolute right-1.5 inset-y-1 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors">${ICONS.calendar}</button>
     </div>`;
 }
 
@@ -1583,6 +1667,7 @@ function openModal(html, maxWidth = 'max-w-lg') {
     overlay.classList.remove('hidden'); overlay.classList.add('flex');
 }
 function closeModal() {
+    closeVNDatePicker();
     const overlay = document.getElementById('modal-overlay');
     overlay.classList.add('hidden'); overlay.classList.remove('flex');
 }
@@ -1592,6 +1677,7 @@ function openSubModal(html) {
     overlay.classList.remove('hidden'); overlay.classList.add('flex');
 }
 function closeSubModal() {
+    closeVNDatePicker();
     const overlay = document.getElementById('submodal-overlay');
     overlay.classList.add('hidden'); overlay.classList.remove('flex');
 }
@@ -4116,7 +4202,7 @@ Object.assign(window, {
     resetFinMonth, setFinSubTab, setFinHoveredCat, setFinTxFilter,
     setTaskViewMode, setTaskFilter, setSelectedCalDate,
     applyTaskRangePreset, updateTaskRangePreview, applyGoalRangePreset, updateGoalRangePreview,
-    handleVNDateInput, handleVNDateBlur, handleVNDatePickerChange,
+    handleVNDateInput, handleVNDateBlur, toggleVNDatePicker, moveVNDatePicker, pickVNDate,
     openModal, closeModal, openSubModal, closeSubModal, closeConfirm, runConfirm,
     changeFinMonth, openTotalBudgetModal, toggleTbCustomBox, updateMoneyPreview, saveTotalBudgetForm, resetTotalBudgetOverride,
     openExpenseCategoryModal, saveExpenseCategoryForm, resetCatOverride,
