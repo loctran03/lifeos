@@ -52,14 +52,14 @@ function taskSpan(t) {
 export function toEvents(state) {
     const out = new Map();
     const goals = new Map((state.goals || []).map(g => [g.id, g]));
-    const add = (id, title, span, done, lines) => {
+    const add = (id, title, span, done, lines, paused = false) => {
         const timed = span.start.length > 10;
         const ev = {
-            summary: (done ? '✓ ' : '') + (title || 'Không tên'),
+            summary: (done ? '✓ ' : paused ? '⏸ ' : '') + (title || 'Không tên'),
             description: [...lines.filter(Boolean), 'Sửa mục này trong LifeOS.'].join('\n').slice(0, 4000),
             ...span,
-            transparency: timed && !done ? 'opaque' : 'transparent',
-            remind: done ? 'none' : timed ? 'timed' : 'day'
+            transparency: timed && !done && !paused ? 'opaque' : 'transparent',
+            remind: done || paused ? 'none' : timed ? 'timed' : 'day'
         };
         out.set(id, { ...ev, hash: hash(JSON.stringify(ev)) });
     };
@@ -68,7 +68,7 @@ export function toEvents(state) {
         if (!span) continue;
         const goal = goals.get(t.goalId);
         add(eventId('t', t.id), t.title, span, t.status === 'done',
-            [t.note, goal && `Mục tiêu: ${goal.title}`, t.tag && `Nhãn: ${t.tag}`]);
+            [t.note, goal && `Mục tiêu: ${goal.title}`, t.tag && `Nhãn: ${t.tag}`], t.status === 'paused');
     }
     for (const g of state.goals || []) {
         if (!isDay(g.deadline)) continue;
