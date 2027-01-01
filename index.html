@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LifeOS — Quản Lý Cuộc Sống (v3)</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -70,7 +71,7 @@
 
 <!-- ================= LOADING SCREEN ================= -->
 <div id="app-loading" class="fixed inset-0 z-[100] bg-[#F8FAFC] dark:bg-[#0B1120] flex flex-col items-center justify-center p-6">
-    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-4 animate-pulse" id="loading-logo"></div>
+    <img src="logo-loading.svg" alt="" width="72" height="72" class="mb-2">
     <h2 class="text-lg font-bold text-slate-900 dark:text-white">LifeOS v3</h2>
     <p id="loading-text" class="text-sm text-slate-500 dark:text-slate-400 mt-1">Đang mở dữ liệu...</p>
 </div>
@@ -83,7 +84,7 @@
             <button onclick="toggleMobileDrawer(true)" class="p-1.5 -ml-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Mở menu">
                 <span id="mobile-menu-icon"></span>
             </button>
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-sm shrink-0" id="mobile-logo-icon"></div>
+            <img src="logo.svg" alt="" width="36" height="36" class="shrink-0 max-w-none">
             <div class="min-w-0">
                 <div class="flex items-center gap-1">
                     <span class="font-bold text-sm tracking-tight text-slate-900 dark:text-white">LifeOS</span>
@@ -107,7 +108,7 @@
         <aside class="w-72 max-w-[85vw] h-full bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-slate-800 flex flex-col p-4 shadow-2xl" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between pb-4 mb-3 border-b border-slate-100 dark:border-slate-800">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white" id="drawer-logo-icon"></div>
+                    <img src="logo.svg" alt="" width="36" height="36" class="shrink-0 max-w-none">
                     <div>
                         <p class="font-bold text-base leading-tight">LifeOS v3</p>
                         <p class="text-[11px] text-slate-400">Quản lý cuộc sống</p>
@@ -128,7 +129,7 @@
     <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-[#111827] border-r border-slate-200/80 dark:border-slate-800 z-30 transition-all duration-200">
         <div class="px-4 py-5 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80">
             <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0" id="sidebar-logo-icon"></div>
+                <img src="logo.svg" alt="" width="36" height="36" class="shrink-0 max-w-none">
                 <div class="sidebar-hide-text min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 class="font-bold text-base leading-tight tracking-tight text-slate-900 dark:text-white">LifeOS</h1>
@@ -241,7 +242,6 @@
 // 1. PURE SVG ICONS
 // =============================================================================
 const ICONS = {
-    sparkles: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
     dashboard: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>`,
     tasks: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>`,
     goals: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`,
@@ -1894,6 +1894,7 @@ function toggleSidebarCollapse() {
     const sb = document.getElementById('desktop-sidebar');
     const main = document.getElementById('main-content');
     const btn = document.getElementById('sidebar-collapse-btn');
+    btn.parentElement.classList.toggle('flex-col', sidebarCollapsed); // thu gọn thì không đủ chỗ cho logo và nút nằm ngang
     if (sidebarCollapsed) {
         sb.classList.remove('lg:w-64'); sb.classList.add('lg:w-[76px]');
         main.classList.remove('lg:pl-64'); main.classList.add('lg:pl-[76px]');
@@ -4549,9 +4550,6 @@ document.addEventListener('keydown', e => {
     }
 });
 
-['loading-logo', 'sidebar-logo-icon', 'mobile-logo-icon', 'drawer-logo-icon'].forEach(id => {
-    const el = document.getElementById(id); if (el) el.innerHTML = ICONS.sparkles;
-});
 document.getElementById('mobile-menu-icon').innerHTML = ICONS.menu;
 document.getElementById('drawer-close-icon').innerHTML = ICONS.x;
 document.getElementById('sidebar-collapse-btn').innerHTML = ICONS.chevLeft;
